@@ -151,7 +151,6 @@ function getTableStats(table) {
   const stats = {
     cellElements: 0, // raw TD/TH element count (colspan ignored)
     spannedCells: 0, // colspan-adjusted cell count
-    contentCells: 0, // cells with non-whitespace text content
     rowsWithCells: 0 // rows containing at least one TD/TH
   }
 
@@ -174,9 +173,6 @@ function getTableStats(table) {
       if (cell.nodeType === 1 && (cell.nodeName === 'TD' || cell.nodeName === 'TH')) {
         stats.cellElements++
         spannedInRow += colspanOf(cell)
-        if (cell.textContent && cell.textContent.trim()) {
-          stats.contentCells++
-        }
       }
     }
 
@@ -196,10 +192,16 @@ function isSingleCellTable(stats) {
 
 // Check if table should be skipped (too simple or malformed):
 // no cells at all, or a single cell with no meaningful content
-function shouldSkipTable(stats) {
-  if (stats.cellElements === 0) return true
-  if (stats.cellElements === 1 && stats.contentCells === 0) return true
-  return false
+function shouldSkipTable({ stats, hasContent }) {
+  return stats.cellElements === 0 || (stats.cellElements === 1 && !hasContent)
+}
+
+// Check the converted Markdown as well as the text, so that cells holding only
+// images or other non-text elements count. Line breaks alone do not, whether
+// emitted as <br> or, in unwrapped cells, as the configured `br` option.
+function hasCellContent(content, node, br) {
+  return node.textContent.trim() !== '' ||
+    content.replaceAll('<br>', '').replaceAll(br, '').trim() !== ''
 }
 
 function formatTable(content) {
@@ -249,7 +251,7 @@ export default function tables(turndownService) {
   function getTableData(table) {
     let data = tableData.get(table)
     if (!data) {
-      data = { stats: getTableStats(table), caption: '' }
+      data = { stats: getTableStats(table), caption: '', hasContent: false }
       tableData.set(table, data)
     }
     return data
@@ -285,9 +287,13 @@ export default function tables(turndownService) {
 
   rules.tableCell = {
     filter: ['th', 'td'],
-    replacement: function (content, node) {
-      if (isUnwrapped(node)) return content
-      return cell(content, node, null)
+    replacement: function (content, node, options) {
+      const table = node.closest('table')
+      if (table) {
+        const data = getTableData(table)
+        data.hasContent = data.hasContent || hasCellContent(content, node, options.br)
+      }
+      return isUnwrapped(node) ? content : cell(content, node, null)
     }
   }
 
@@ -319,13 +325,15 @@ export default function tables(turndownService) {
   rules.table = {
     filter: 'table',
     replacement: function (content, node) {
-      const { stats, caption } = getTableData(node)
+      const data = getTableData(node)
+      const { stats, caption } = data
       let body = ''
-      if (isSingleCellTable(stats)) {
-        // Remove surrounding block breaks but keep indented Markdown intact.
-        body = content.replace(/^\n+|\n+$/g, '')
-      } else if (!shouldSkipTable(stats)) {
-        body = formatTable(content)
+      if (!shouldSkipTable(data)) {
+        // When unwrapping, remove surrounding block breaks but keep indented
+        // Markdown intact.
+        body = isSingleCellTable(stats)
+          ? content.replace(/^\n+|\n+$/g, '')
+          : formatTable(content)
       }
 
       const result = [caption, body].filter(Boolean).join('\n\n')

@@ -170,6 +170,31 @@ describe('Tables Plugin', () => {
       expect(turndownService.turndown(html)).toBe('Before\n\n![A](a.png)\n\nAfter')
     })
 
+    it('keeps an image-only cell with colspan', () => {
+      const html = '<table><tr><td colspan="2"><img src="a.png" alt="A"></td></tr></table>'
+      expect(turndownService.turndown(html)).toBe('| ![A](a.png) |   |\n| --- | --- |')
+    })
+
+    it('keeps a colspan cell containing only a kept element', () => {
+      const service = new TurndownService().use(tables).keep('iframe')
+      const html = '<table><tr><td colspan="2"><iframe src="a.html"></iframe></td></tr></table>'
+      expect(service.turndown(html)).toContain('<iframe src="a.html"></iframe>')
+    })
+
+    it.each(['<br>', '&nbsp;', '<p><br></p>'])('skips a colspan cell containing only %s', content => {
+      const html = `<table><tr><td colspan="2">${content}</td></tr></table>`
+      expect(turndownService.turndown(html)).toBe('')
+    })
+
+    it.each(['  ', '\\', '!'])('skips an unwrapped cell without visible content (br: "%s")', br => {
+      const service = new TurndownService({ br }).use(tables)
+
+      for (const content of ['', '<br>', '<br><br>', '&nbsp;', '<p><br></p>']) {
+        const html = `<p>Before</p><table><tr><td>${content}</td></tr></table><p>After</p>`
+        expect(service.turndown(html)).toBe('Before\n\nAfter')
+      }
+    })
+
     it('should skip a table whose only cell is empty, even with colspan', () => {
       // getTableStats counts this as one cell element with no content, so the
       // table is dropped entirely rather than rendered as empty columns.
