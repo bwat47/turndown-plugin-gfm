@@ -1,5 +1,3 @@
-const rules = {}
-
 // Escape pipe characters that are not already escaped while preserving existing Markdown escapes.
 function escapeUnescapedPipes(value) {
   let result = ''
@@ -202,122 +200,143 @@ function shouldSkipTable(stats) {
   return false
 }
 
-// Line breaks inside cells: emit <br> directly from the BR node (overriding
-// Turndown's built-in br rule) so the output is independent of the configured
-// `br` option and can't collide with literal text resembling a break marker.
-rules.tableCellBr = {
-  filter: function (node) {
-    return node.nodeName === 'BR' && node.closest('td, th') !== null
-  },
-  replacement: function () {
-    return '<br>'
-  }
-}
+function formatTable(content) {
+  // Clean up content (remove extra newlines)
+  content = content.replace(/\n+/g, '\n').trim()
 
-rules.tableCell = {
-  filter: ['th', 'td'],
-  replacement: function (content, node) {
-    return cell(content, node, null)
-  }
-}
+  // If no content after cleaning, return empty
+  if (!content) return ''
 
-rules.tableRow = {
-  filter: 'tr',
-  replacement: function (content, node) {
-    // Skip empty rows
-    if (!content || !content.trim()) return ''
-    
-    let borderCells = ''
-    
-    // Add separator row for heading. GFM requires the delimiter row to match
-    // the header row's cell count exactly, so size it from this row rather than
-    // the widest row in the table (body rows may be wider or narrower).
-    if (isHeadingRow(node)) {
-      const colCount = rowColumnCount(node)
+  // Split into lines and filter out empty lines
+  const lines = content.split('\n').filter(line => line.trim())
+
+  if (lines.length === 0) return ''
+
+  // Check if we need to add a header row
+  const hasHeaderSeparator = lines.length >= 2 && isSeparatorRow(lines[1])
+
+  let result = lines.join('\n')
+
+  // If no header separator exists, add a simple one
+  if (!hasHeaderSeparator && lines.length >= 1) {
+    // Pipes in cell content are always escaped, so each unescaped pipe after
+    // the leading one marks the end of a column.
+    const colCount = (lines[0].match(/[^\\]\|/g) || []).length
+
+    if (colCount > 0) {
+      let separator = '|'
       for (let i = 0; i < colCount; i++) {
-        const prefix = i === 0 ? '| ' : ' '
-        borderCells += prefix + '---' + ' |'
+        separator += ' --- |'
       }
+
+      // Insert separator after first line
+      const resultLines = [lines[0], separator, ...lines.slice(1)]
+      result = resultLines.join('\n')
     }
-    
-    return '\n' + content + (borderCells ? '\n' + borderCells : '')
   }
-}
 
-rules.table = {
-  filter: 'table',
-  replacement: function (content, node) {
-    const stats = getTableStats(node)
-
-    // Single-cell table (1 row, 1 cell): return just the text content
-    // without table formatting
-    if (isSingleCellTable(stats)) {
-      const textContent = node.textContent || ''
-      return textContent.trim() ? '\n\n' + textContent.trim() + '\n\n' : ''
-    }
-
-    if (shouldSkipTable(stats)) {
-      return ''
-    }
-    
-    // Clean up content (remove extra newlines)
-    content = content.replace(/\n+/g, '\n').trim()
-    
-    // If no content after cleaning, return empty
-    if (!content) return ''
-    
-    // Split into lines and filter out empty lines
-    const lines = content.split('\n').filter(line => line.trim())
-    
-    if (lines.length === 0) return ''
-    
-    // Check if we need to add a header row
-    const hasHeaderSeparator = lines.length >= 2 && isSeparatorRow(lines[1])
-    
-    let result = lines.join('\n')
-    
-    // If no header separator exists, add a simple one
-    if (!hasHeaderSeparator && lines.length >= 1) {
-      // Pipes in cell content are always escaped, so each unescaped pipe after
-      // the leading one marks the end of a column.
-      const colCount = (lines[0].match(/[^\\]\|/g) || []).length
-      
-      if (colCount > 0) {
-        let separator = '|'
-        for (let i = 0; i < colCount; i++) {
-          separator += ' --- |'
-        }
-        
-        // Insert separator after first line
-        const resultLines = [lines[0], separator, ...lines.slice(1)]
-        result = resultLines.join('\n')
-      }
-    }
-    
-    return '\n\n' + result + '\n\n'
-  }
-}
-
-// Remove table sections but keep content
-rules.tableSection = {
-  filter: ['thead', 'tbody', 'tfoot'],
-  replacement: function (content) {
-    return content
-  }
-}
-
-// Remove captions and colgroups
-rules.tableCaption = {
-  filter: ['caption'],
-  replacement: function() { return '' }
-}
-
-rules.tableColgroup = {
-  filter: ['colgroup', 'col'],
-  replacement: function() { return '' }
+  return '\n\n' + result + '\n\n'
 }
 
 export default function tables(turndownService) {
+  const rules = {}
+  // Turndown visits children first. Share one traversal between the break,
+  // cell, row and table rules without retaining tables after conversion.
+  const tableData = new WeakMap()
+
+  function getTableData(table) {
+    let data = tableData.get(table)
+    if (!data) {
+      data = { stats: getTableStats(table) }
+      tableData.set(table, data)
+    }
+    return data
+  }
+
+  function isUnwrapped(node) {
+    let table = node.parentNode
+    while (table && table.nodeName !== 'TABLE') table = table.parentNode
+    return table && isSingleCellTable(getTableData(table).stats)
+  }
+
+  // Line breaks inside cells: emit <br> directly from the BR node (overriding
+  // Turndown's built-in br rule) so the output is independent of the configured
+  // `br` option and can't collide with literal text resembling a break marker.
+  rules.tableCellBr = {
+    filter: function (node) {
+      if (node.nodeName !== 'BR') return false
+      const cell = node.closest('td, th')
+      return cell && !isUnwrapped(cell)
+    },
+    replacement: function () {
+      return '<br>'
+    }
+  }
+
+  rules.tableCell = {
+    filter: ['th', 'td'],
+    replacement: function (content, node) {
+      if (isUnwrapped(node)) return content
+      return cell(content, node, null)
+    }
+  }
+
+  rules.tableRow = {
+    filter: 'tr',
+    replacement: function (content, node) {
+      if (isUnwrapped(node)) return content
+
+      // Skip empty rows
+      if (!content || !content.trim()) return ''
+
+      let borderCells = ''
+
+      // Add separator row for heading. GFM requires the delimiter row to match
+      // the header row's cell count exactly, so size it from this row rather than
+      // the widest row in the table (body rows may be wider or narrower).
+      if (isHeadingRow(node)) {
+        const colCount = rowColumnCount(node)
+        for (let i = 0; i < colCount; i++) {
+          const prefix = i === 0 ? '| ' : ' '
+          borderCells += prefix + '---' + ' |'
+        }
+      }
+
+      return '\n' + content + (borderCells ? '\n' + borderCells : '')
+    }
+  }
+
+  rules.table = {
+    filter: 'table',
+    replacement: function (content, node) {
+      const { stats } = getTableData(node)
+      if (isSingleCellTable(stats)) {
+        return content.trim() ? '\n\n' + content + '\n\n' : ''
+      }
+
+      return shouldSkipTable(stats) ? '' : formatTable(content)
+    }
+  }
+
+  // Remove table sections but keep content
+  rules.tableSection = {
+    filter: ['thead', 'tbody', 'tfoot'],
+    replacement: function (content) {
+      return content
+    }
+  }
+
+  // Remove captions and colgroups
+  rules.tableCaption = {
+    filter: ['caption'],
+    replacement: function() { return '' }
+  }
+
+  rules.tableColgroup = {
+    filter: ['colgroup', 'col'],
+    replacement: function() { return '' }
+  }
+
   for (const key of Object.keys(rules)) {
     turndownService.addRule(key, rules[key])
   }

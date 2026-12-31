@@ -101,6 +101,27 @@ describe('Tables Plugin', () => {
       expect(result).not.toMatch(/\|/)
     })
 
+    it.each(['td', 'th'])('unwraps a single %s using normal Markdown conversion', tag => {
+      const content = '<p><strong>Bold</strong> | <a href="report.pdf">Report</a></p><p># Details</p>'
+      const html = `<table><tr><${tag}>${content}</${tag}></tr></table>`
+
+      expect(turndownService.turndown(html)).toBe(turndownService.turndown(content))
+    })
+
+    it('uses the configured line break in unwrapped cells only', () => {
+      const service = new TurndownService({ br: '!' }).use(tables)
+      const html = '<table><tr><td>A<br>B</td></tr></table>'
+
+      expect(service.turndown(html)).toBe('A!\nB')
+      expect(service.turndown('<table><tr><td>A<br>B</td><td>C</td></tr></table>'))
+        .toContain('A<br>B')
+    })
+
+    it('preserves an image-only cell between paragraphs', () => {
+      const html = '<p>Before</p><table><tr><td><img src="a.png" alt="A"></td></tr></table><p>After</p>'
+      expect(turndownService.turndown(html)).toBe('Before\n\n![A](a.png)\n\nAfter')
+    })
+
     it('should skip a table whose only cell is empty, even with colspan', () => {
       // getTableStats counts this as one cell element with no content, so the
       // table is dropped entirely rather than rendered as empty columns.

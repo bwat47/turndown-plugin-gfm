@@ -22,6 +22,22 @@ function cellTexts(row) {
 }
 
 describe('Tables rendered as GFM', () => {
+  it('unwraps a layout table into formatted paragraphs', () => {
+    const markdown = new TurndownService().use(gfm).turndown(`
+      <table><tr><td>
+        <p><a href="report.pdf">Report</a><br><strong>Summary</strong></p>
+        <p><img src="chart.png" alt="Revenue"></p>
+      </td></tr></table>
+    `)
+    const body = renderMarkdown(markdown)
+
+    expect(body.querySelectorAll('table')).toHaveLength(0)
+    expect(body.querySelectorAll('p')).toHaveLength(2)
+    expect(body.querySelector('a').getAttribute('href')).toBe('report.pdf')
+    expect(body.querySelector('br + strong').textContent).toBe('Summary')
+    expect(body.querySelector('img').getAttribute('src')).toBe('chart.png')
+  })
+
   it('renders the header and all body rows in order', () => {
     const table = renderTable(`
       <table>
