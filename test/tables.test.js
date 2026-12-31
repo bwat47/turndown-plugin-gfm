@@ -48,6 +48,32 @@ describe('Tables Plugin', () => {
       expect(result).toMatch(/\|\s*Row 2 Col 1\s*\|\s*Row 2 Col 2\s*\|/)
     })
 
+    it('should ignore literal pipes when sizing a headerless table separator', () => {
+      const html = '<table><tr><td>A|B</td><td>C</td></tr><tr><td>D</td><td>E</td></tr></table>'
+
+      expect(turndownService.turndown(html)).toBe(
+        '| A\\|B | C   |\n| --- | --- |\n| D   | E   |'
+      )
+    })
+
+    it('should count colspan in the first nonempty row of a headerless table', () => {
+      const html = '<table><tr></tr><tr><td colspan="2">A||B</td><td>C</td></tr></table>'
+
+      expect(turndownService.turndown(html)).toBe(
+        '| A\\|\\|B |   | C   |\n| --- | --- | --- |'
+      )
+    })
+
+    it('should size a headerless separator from the first row in document order', () => {
+      // Guards against sizing from `table.rows[0]`: `table.rows` lists tfoot rows
+      // last, but the tfoot row is emitted first here.
+      const html = '<table><tfoot><tr><td>F</td></tr></tfoot><tbody><tr><td>A</td><td>B</td></tr></tbody></table>'
+
+      expect(turndownService.turndown(html)).toBe(
+        '| F   |\n| --- |\n| A   | B   |'
+      )
+    })
+
     it('should convert tables to markdown format only', () => {
       const html = '<table><tr><th>A</th></tr><tr><td>1</td></tr></table>'
       const result = turndownService.turndown(html)

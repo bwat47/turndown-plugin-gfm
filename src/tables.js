@@ -278,8 +278,9 @@ rules.table = {
     
     // If no header separator exists, add a simple one
     if (!hasHeaderSeparator && lines.length >= 1) {
-      const firstLine = lines[0]
-      const colCount = (firstLine.match(/\|/g) || []).length - 1
+      // Pipes in cell content are always escaped, so each unescaped pipe after
+      // the leading one marks the end of a column.
+      const colCount = (lines[0].match(/[^\\]\|/g) || []).length
       
       if (colCount > 0) {
         let separator = '|'
