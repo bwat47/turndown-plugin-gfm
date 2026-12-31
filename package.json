@@ -42,13 +42,16 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit --strict --module nodenext src/index.d.ts",
     "lint": "oxlint src test",
-    "lint:fix": "oxlint src test --fix"
+    "lint:fix": "oxlint src test --fix",
+    "format": "oxfmt src test vite.config.js",
+    "format:check": "oxfmt --check src test vite.config.js"
   },
   "devDependencies": {
     "@mixmark-io/domino": "^2.2.0",
     "@vitest/coverage-v8": "5.1.2",
     "micromark": "^4.0.3",
     "micromark-extension-gfm": "^3.0.0",
+    "oxfmt": "0.85.0",
     "oxlint": "1.100.0",
     "turndown": "7.2.5",
     "typescript": "7.1.2",

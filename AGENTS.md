@@ -9,6 +9,8 @@
 
 - `npm run test:run` — Run the test suite once.
 - `npm run lint` — Lint source and test files.
+- `npm run format` — Format source, tests, and the Vite config with oxfmt.
+- `npm run format:check` — Check formatting without writing changes.
 - `npm run build` — Build the library into `lib/`.
 - `npm test` — Run Vitest in watch mode during development.
 
@@ -24,7 +26,7 @@
 - Match the existing JavaScript style and use ES modules.
 - Add or update regression tests for behavior changes.
 - For table conversion cases, reuse or add HTML fixtures under `test/` when helpful.
-- Before finishing, run `npm run test:run`, `npm run lint`, and `npm run build`.
+- Before finishing, run `npm run test:run`, `npm run lint`, `npm run format:check`, and `npm run build`.
 
 ## Git
 
