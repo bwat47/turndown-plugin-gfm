@@ -60,9 +60,6 @@
   "peerDependencies": {
     "turndown": "^7.2.5"
   },
-  "optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "4.61.1"
-  },
   "volta": {
     "node": "22.17.1"
   },
