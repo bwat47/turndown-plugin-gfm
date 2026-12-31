@@ -67,7 +67,7 @@ This project is a fork of [@truto/turndown-plugin-gfm](https://github.com/trutoh
 In addition to the caption, line break, and single-cell behavior shown below, this fork changes how the plugin handles table separators and escaping.
 
 - Preserves existing Markdown escapes and escapes literal pipes in cell content.
-- Checks the entire separator row so a list item beginning with a dash doesn't get mistaken for a separator.
+- Emits exactly one separator, after the first row, so cell content that looks like a separator is preserved.
 - Sizes the separator from the header, even when a body row has a wider `colspan`.
 
 ## Table conversion
@@ -125,11 +125,21 @@ When a table has no explicit header, the first row becomes the Markdown header. 
 | Example | A \| B |
 ```
 
+### Supported input
+
+The `tables` plugin converts complete `<table>` elements inside the HTML string or DOM node passed to `turndown()`.
+
+- Turndown doesn't apply rules to the root node itself. To convert a table element, pass `table.outerHTML` instead of `table`.
+- Table sections or rows without an enclosing `<table>` are unsupported. Wrap them in a `<table>` first.
+- The built-in `table` rule adds the separator row. A custom rule that replaces it receives the converted rows without a separator and must add its own.
+- Custom `th` and `td` rules must return a valid cell on one line, with literal pipes escaped and a closing `|` preceded by a space.
+
 ### Limitations
 
 The plugin converts tables to Markdown without falling back to raw HTML for complex tables (so complex tables may lose some fidelity). It intentionally omits column alignment and other presentational styles.
 
 - `colspan` is approximated by inserting empty cells. `rowspan` is unsupported.
+- GFM allows only one header row, so any additional `<thead>` rows become body rows.
 - GFM renderers ignore cells beyond the width of the header row.
 - Nested tables and block elements such as lists may lose structure inside cells.
 

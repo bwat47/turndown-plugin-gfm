@@ -69,12 +69,7 @@ function cell(content, node, index) {
   const cellContent = cleanCellContent(content)
   
   // Handle colspan by adding extra empty cells
-  let colspan = 1
-  if (node && node.getAttribute) {
-    colspan = parseInt(node.getAttribute('colspan') || '1', 10)
-    if (isNaN(colspan) || colspan < 1) colspan = 1
-  }
-  
+  const colspan = colspanOf(node)
   let result = prefix + cellContent + ' |'
   
   // Add empty cells for colspan
@@ -85,62 +80,30 @@ function cell(content, node, index) {
   return result
 }
 
-// Check if a line is a valid GFM table separator row
-function isSeparatorRow(line) {
-  // Trim and require it to start and end with a pipe
-  const s = (line || '').trim()
-  if (!s.startsWith('|') || !s.endsWith('|')) return false
-
-  // Each cell must be only dashes, optionally wrapped with colons, with optional spaces
-  // e.g., '---', ':---', '---:', ':---:' (minimum 3 dashes per GFM)
-  const cells = s.split('|').slice(1, -1) // inner cells
-  if (cells.length === 0) return false
-
-  return cells.every(c => /^ *:?-{3,}:? *$/.test(c))
-}
-
-// Check if this is a heading row (enhanced for edge cases)
-function isHeadingRow(tr) {
-  if (!tr || !tr.parentNode) return false
-  
-  const parentNode = tr.parentNode
-  
-  // Check if parent is THEAD
-  if (parentNode.nodeName === 'THEAD') return true
-  
-  // Check if it's the first row and contains TH elements
-  if (parentNode.firstChild === tr && 
-      (parentNode.nodeName === 'TABLE' || parentNode.nodeName === 'TBODY')) {
-    
-    // Check if all child nodes are TH (ignore text nodes)
-    const cellNodes = Array.prototype.filter.call(tr.childNodes, function(n) {
-      return n.nodeType === 1 // Element nodes only
-    })
-    
-    if (cellNodes.length === 0) return false
-    
-    return Array.prototype.every.call(cellNodes, function (n) {
-      return n.nodeName === 'TH'
-    })
-  }
-  
-  return false
-}
-
 // Colspan of a TD/TH element, clamped to at least 1
 function colspanOf(cell) {
   const colspan = parseInt(cell.getAttribute('colspan') || '1', 10)
   return isNaN(colspan) ? 1 : Math.max(1, colspan)
 }
 
-// Colspan-adjusted cell count of a single row
-function rowColumnCount(tr) {
-  let count = 0
-  for (let i = 0; i < tr.childNodes.length; i++) {
-    const n = tr.childNodes[i]
-    if (n.nodeName === 'TD' || n.nodeName === 'TH') count += colspanOf(n)
-  }
-  return count
+// Turndown's blank rule turns empty TRs into paragraph breaks, which end a GFM table.
+function normalizeRows(content) {
+  return content.replace(/\n\s*\n/g, '\n')
+}
+
+// Add the GFM separator after the first of the converted rows. Size it from the
+// Markdown rather than the DOM, since custom rules can remove cells. Pipes in
+// cell content are always escaped, so the remaining pipes delimit columns. The
+// outer ones are optional, since a custom rule can omit the final delimiter.
+function withSeparator(rows) {
+  if (!rows) return ''
+  const [header, ...rest] = rows.split('\n')
+  const columnCount = header
+    .replaceAll('\\|', '')
+    .trim()
+    .replace(/^\||\|$/g, '')
+    .split('|').length
+  return [header, '|' + ' --- |'.repeat(columnCount), ...rest].join('\n')
 }
 
 // Gather per-table facts in a single traversal.
@@ -204,44 +167,6 @@ function hasCellContent(content, node, br) {
     content.replaceAll('<br>', '').replaceAll(br, '').trim() !== ''
 }
 
-function formatTable(content) {
-  // Clean up content (remove extra newlines)
-  content = content.replace(/\n+/g, '\n').trim()
-
-  // If no content after cleaning, return empty
-  if (!content) return ''
-
-  // Split into lines and filter out empty lines
-  const lines = content.split('\n').filter(line => line.trim())
-
-  if (lines.length === 0) return ''
-
-  // Check if we need to add a header row
-  const hasHeaderSeparator = lines.length >= 2 && isSeparatorRow(lines[1])
-
-  let result = lines.join('\n')
-
-  // If no header separator exists, add a simple one
-  if (!hasHeaderSeparator && lines.length >= 1) {
-    // Pipes in cell content are always escaped, so each unescaped pipe after
-    // the leading one marks the end of a column.
-    const colCount = (lines[0].match(/[^\\]\|/g) || []).length
-
-    if (colCount > 0) {
-      let separator = '|'
-      for (let i = 0; i < colCount; i++) {
-        separator += ' --- |'
-      }
-
-      // Insert separator after first line
-      const resultLines = [lines[0], separator, ...lines.slice(1)]
-      result = resultLines.join('\n')
-    }
-  }
-
-  return result
-}
-
 export default function tables(turndownService) {
   const rules = {}
   // Turndown visits children first. Share one traversal between the break,
@@ -302,23 +227,14 @@ export default function tables(turndownService) {
     replacement: function (content, node) {
       if (isUnwrapped(node)) return content
 
-      // Skip empty rows
-      if (!content || !content.trim()) return ''
+      // Strip breaks left by empty block elements, such as a form that the HTML
+      // parser closed early. Keep spaces, which can represent an empty cell.
+      const row = content.replace(/^\n+|\n+$/g, '')
+      if (!row.trim()) return ''
 
-      let borderCells = ''
-
-      // Add separator row for heading. GFM requires the delimiter row to match
-      // the header row's cell count exactly, so size it from this row rather than
-      // the widest row in the table (body rows may be wider or narrower).
-      if (isHeadingRow(node)) {
-        const colCount = rowColumnCount(node)
-        for (let i = 0; i < colCount; i++) {
-          const prefix = i === 0 ? '| ' : ' '
-          borderCells += prefix + '---' + ' |'
-        }
-      }
-
-      return '\n' + content + (borderCells ? '\n' + borderCells : '')
+      // The first cell may not have supplied the leading pipe, for example when
+      // a custom rule removed it or another element precedes it.
+      return '\n' + (row.startsWith('|') ? row : '|' + row)
     }
   }
 
@@ -330,10 +246,11 @@ export default function tables(turndownService) {
       let body = ''
       if (!shouldSkipTable(data)) {
         // When unwrapping, remove surrounding block breaks but keep indented
-        // Markdown intact.
+        // Markdown intact. Otherwise, GFM has one header: use the first emitted
+        // row, even when the HTML has no header or several rows in thead.
         body = isSingleCellTable(stats)
           ? content.replace(/^\n+|\n+$/g, '')
-          : formatTable(content)
+          : withSeparator(normalizeRows(content.trim()))
       }
 
       const result = [caption, body].filter(Boolean).join('\n\n')
@@ -341,7 +258,17 @@ export default function tables(turndownService) {
     }
   }
 
-  // Remove table sections but keep content
+  // Keep non-cell scripts and styles from becoming part of the header.
+  rules.tableMetadata = {
+    filter: function (node) {
+      return ['SCRIPT', 'STYLE'].includes(node.nodeName) &&
+        ['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR'].includes(node.parentNode.nodeName)
+    },
+    replacement: function () {
+      return ''
+    }
+  }
+
   rules.tableSection = {
     filter: ['thead', 'tbody', 'tfoot'],
     replacement: function (content) {
@@ -349,7 +276,7 @@ export default function tables(turndownService) {
     }
   }
 
-  // Save converted Markdown separately so caption text never enters row parsing.
+  // Save converted Markdown separately so captions appear before the table.
   // HTML allows one caption per table, but parsers keep extras, so join them all.
   rules.tableCaption = {
     filter: 'caption',

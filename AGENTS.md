@@ -12,6 +12,13 @@
 - `npm run build` — Build the library into `lib/`.
 - `npm test` — Run Vitest in watch mode during development.
 
+## Table Conversion Scope
+
+- Support complete `<table>` elements inside the converted HTML or DOM node.
+- A `<table>` passed as the conversion root, and sections or rows without an enclosing `<table>`, are unsupported. Do not add code paths for them or report them as bugs in review.
+- Custom `th` and `td` rules must return a valid cell on one line, with literal pipes escaped and a closing `|` preceded by a space. Malformed or ambiguous output from custom cell rules is out of scope; do not add handling for it or report it as a bug in review.
+- Generate the separator only in `rules.table`, after the first emitted row.
+
 ## Coding and Testing
 
 - Match the existing JavaScript style and use ES modules.

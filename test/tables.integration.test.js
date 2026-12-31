@@ -98,6 +98,183 @@ describe('Tables rendered as GFM', () => {
     ])
   })
 
+  it('uses only the first row of a multi-row thead as the GFM header', () => {
+    const table = renderTable(`
+      <table>
+        <thead>
+          <tr><th>Revenue</th></tr>
+          <tr><th>Quarterly</th></tr>
+        </thead>
+        <tbody><tr><td>$100</td></tr></tbody>
+      </table>
+    `)
+
+    expect(cellTexts(table.querySelector('thead tr'))).toEqual(['Revenue'])
+    expect(Array.from(table.querySelectorAll('tbody tr'), cellTexts)).toEqual([
+      ['Quarterly'],
+      ['$100']
+    ])
+  })
+
+  it('preserves a second row that looks like a GFM separator', () => {
+    const table = renderTable(`
+      <table>
+        <tr><td>Pattern</td></tr>
+        <tr><td>:---:</td></tr>
+        <tr><td>Other</td></tr>
+      </table>
+    `)
+
+    expect(Array.from(table.querySelectorAll('tbody tr'), cellTexts)).toEqual([
+      [':---:'],
+      ['Other']
+    ])
+  })
+
+  it('ignores styles and scripts before the header', () => {
+    const table = renderTable(`
+      <table>
+        <style>td { color: red }</style>
+        <thead>
+          <script type="application/json">{}</script>
+          <tr><th>Name</th></tr>
+        </thead>
+        <tbody><tr><td>A</td></tr></tbody>
+      </table>
+    `)
+
+    expect(cellTexts(table.querySelector('thead tr'))).toEqual(['Name'])
+    expect(Array.from(table.querySelectorAll('tbody tr'), cellTexts)).toEqual([['A']])
+  })
+
+  // The HTML parser leaves such a form as an empty element at the start of the row.
+  it('ignores forms opened directly inside header and body rows', () => {
+    const table = renderTable(`
+      <table>
+        <tr><form><th>Name</th><th>Value</th></form></tr>
+        <tr><form><td>A</td><td>1</td></form></tr>
+        <tr><form><td>B</td><td>2</td></form></tr>
+      </table>
+    `)
+
+    expect(cellTexts(table.querySelector('thead tr'))).toEqual(['Name', 'Value'])
+    expect(Array.from(table.querySelectorAll('tbody tr'), cellTexts)).toEqual([
+      ['A', '1'],
+      ['B', '2']
+    ])
+  })
+
+  it.each([
+    ['without a thead', '', '<tr><td>Name</td></tr>'],
+    ['with a thead', '<thead><tr><th>Name</th></tr></thead>', '']
+  ])('skips empty rows in a table %s', (_, thead, firstRow) => {
+    const table = renderTable(`
+      <table>
+        ${thead}
+        <tbody>
+          ${firstRow}
+          <tr><td>A</td></tr>
+          <tr></tr>
+          <tr><td>B</td></tr>
+        </tbody>
+      </table>
+    `)
+
+    expect(cellTexts(table.querySelector('thead tr'))).toEqual(['Name'])
+    expect(Array.from(table.querySelectorAll('tbody tr'), cellTexts)).toEqual([['A'], ['B']])
+  })
+
+  it.each([
+    ['**Value**', 'Value'],
+    ['**Value** | ', 'Value'],
+    ['Value\\|', 'Value|']
+  ])('sizes the separator when a custom rule renders the last header as %s', (markdown, expected) => {
+    const table = renderTable(`
+      <table>
+        <thead><tr><th>Name</th><th class="custom">Value</th></tr></thead>
+        <tbody><tr><td>A</td><td>1</td></tr></tbody>
+      </table>
+    `, service => {
+      service.use(tables).addRule('customHeader', {
+        filter: node => node.nodeName === 'TH' && node.className === 'custom',
+        replacement: () => ' ' + markdown
+      })
+    })
+
+    expect(cellTexts(table.querySelector('thead tr'))).toEqual(['Name', expected])
+    expect(cellTexts(table.querySelector('tbody tr'))).toEqual(['A', '1'])
+  })
+
+  it.each(['th', 'td'])('counts empty first-row cells when a custom %s rule omits padding', tag => {
+    const table = renderTable(`
+      <table>
+        <tr><${tag}>Name</${tag}><${tag}></${tag}></tr>
+        <tr><td>A</td><td>1</td></tr>
+      </table>
+    `, service => {
+      service.use(tables).addRule('compactCells', {
+        filter: tag,
+        replacement: content => content + '|'
+      })
+    })
+
+    expect(cellTexts(table.querySelector('thead tr'))).toEqual(['Name', ''])
+    expect(cellTexts(table.querySelector('tbody tr'))).toEqual(['A', '1'])
+  })
+
+  describe('with a custom rule that removes hidden elements', () => {
+    function tablesWithoutHidden(turndownService) {
+      turndownService.use(tables)
+      turndownService.addRule('hidden', {
+        filter: node => node.hasAttribute('hidden'),
+        replacement: () => ''
+      })
+    }
+
+    it.each(['td', 'th'])('sizes the separator without hidden %s cells in the first row', tag => {
+      const table = renderTable(`
+        <table>
+          <tr><${tag}>Name</${tag}><${tag} hidden>ID</${tag}></tr>
+          <tr><td>A</td><td hidden>1</td></tr>
+        </table>
+      `, tablesWithoutHidden)
+
+      expect(cellTexts(table.querySelector('thead tr'))).toEqual(['Name'])
+      expect(Array.from(table.querySelectorAll('tbody tr'), cellTexts)).toEqual([['A']])
+    })
+
+    it('preserves an empty leading cell after removing a hidden column', () => {
+      const table = renderTable(`
+        <table>
+          <tr><th hidden>ID</th><th></th><th>Amount</th></tr>
+          <tr><td hidden>1</td><td>Joe</td><td>100</td></tr>
+          <tr><td hidden>2</td><td></td><td>200</td></tr>
+        </table>
+      `, tablesWithoutHidden)
+
+      expect(cellTexts(table.querySelector('thead tr'))).toEqual(['', 'Amount'])
+      expect(Array.from(table.querySelectorAll('tbody tr'), cellTexts)).toEqual([
+        ['Joe', '100'],
+        ['', '200']
+      ])
+    })
+
+    it('skips a hidden thead', () => {
+      const table = renderTable(`
+        <table>
+          <thead hidden><tr><th>X</th><th>Y</th></tr></thead>
+          <tbody>
+            <tr><td>Name</td><td>Value</td></tr>
+            <tr><td>A</td><td>1</td></tr>
+          </tbody>
+        </table>
+      `, tablesWithoutHidden)
+
+      expect(cellTexts(table.querySelector('thead tr'))).toEqual(['Name', 'Value'])
+      expect(Array.from(table.querySelectorAll('tbody tr'), cellTexts)).toEqual([['A', '1']])
+    })
+  })
+
   it('keeps a literal pipe in the first row of a headerless table', () => {
     const table = renderTable(`
       <table>
