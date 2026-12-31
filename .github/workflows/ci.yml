@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, lint, and validate package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      # prepack builds lib/ with the development toolchain.
+      - name: Install the tarball in a clean consumer project
+        run: |
+          consumer="$RUNNER_TEMP/consumer"
+          mkdir "$consumer"
+          npm pack --pack-destination "$consumer"
+          cp test/package.mjs "$consumer/"
+          turndown=$(node -p "require('./package.json').devDependencies.turndown")
+          cd "$consumer"
+          echo '{"private":true}' > package.json
+          npm install --ignore-scripts --no-audit --no-fund ./*.tgz "turndown@$turndown"
+      - name: Check packaged declarations
+        run: ./node_modules/.bin/tsc --noEmit --strict --module nodenext "$RUNNER_TEMP/consumer/node_modules/@bwat47/turndown-plugin-gfm/lib/index.d.ts"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 18
+      - name: Test the installed package on Node 18
+        run: node "$RUNNER_TEMP/consumer/package.mjs"
+      # publish.yml publishes this exact tarball.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/consumer/*.tgz
+          if-no-files-found: error
+
+  test:
+    name: Test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 'lts/*']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run test:run

@@ -12,6 +12,8 @@ This is a fork of [@truto/turndown-plugin-gfm](https://github.com/trutohq/turndo
 
 ## 📦 Installation
 
+The plugin uses ES modules and requires Node.js 18 or newer when running under Node.js.
+
 ```bash
 npm install @bwat47/turndown-plugin-gfm
 ```
@@ -86,14 +88,19 @@ turndownService.use(taskListItems);
 
 ### Requirements
 
-- Node.js 18+
-- ES modules support
+Use Node.js 22.14+ on the 22.x line or a newer LTS release. Run `npm ci` to install dependencies.
 
 ### Scripts
 
 ```bash
 # Run tests
 npm test
+
+# Run tests once
+npm run test:run
+
+# Check TypeScript declarations
+npm run typecheck
 
 # Run tests with coverage
 npm run test:coverage
