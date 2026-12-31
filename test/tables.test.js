@@ -44,6 +44,11 @@ describe('Tables Plugin', () => {
       }
     )
 
+    it('keeps every caption in order when a table has several', () => {
+      const html = '<table><caption>One</caption><caption> </caption><caption><em>Two</em></caption><tr><td>A</td><td>B</td></tr></table>'
+      expect(turndownService.turndown(html)).toBe('One\n\n_Two_\n\n| A   | B   |\n| --- | --- |')
+    })
+
     it('isolates captions between tables and ignores whitespace-only captions', () => {
       const html = `
         <table><caption>First</caption><tr><td>A</td></tr></table>

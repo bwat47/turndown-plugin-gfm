@@ -350,10 +350,12 @@ export default function tables(turndownService) {
   }
 
   // Save converted Markdown separately so caption text never enters row parsing.
+  // HTML allows one caption per table, but parsers keep extras, so join them all.
   rules.tableCaption = {
     filter: 'caption',
     replacement: function (content, node) {
-      getTableData(node.parentNode).caption = content.trim()
+      const data = getTableData(node.parentNode)
+      data.caption = [data.caption, content.trim()].filter(Boolean).join('\n\n')
       return ''
     }
   }
