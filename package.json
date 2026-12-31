@@ -44,16 +44,13 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "dev": "vitest",
-    "lint": "eslint src test --ext .js",
-    "lint:fix": "eslint src test --ext .js --fix"
+    "lint": "oxlint src test",
+    "lint:fix": "oxlint src test --fix"
   },
   "devDependencies": {
-    "@eslint/js": "10.0.1",
     "@types/turndown": "5.0.6",
     "@vitest/coverage-v8": "5.1.0",
-    "eslint": "10.14.0",
-    "eslint-plugin-sonarjs": "^4.2.2",
-    "globals": "14.0.0",
+    "oxlint": "1.100.0",
     "turndown": "7.2.5",
     "typescript": "6.0.3",
     "vite": "^8.3.7",
