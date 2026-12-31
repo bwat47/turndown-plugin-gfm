@@ -1,4 +1,3 @@
-// Escape pipe characters that are not already escaped while preserving existing Markdown escapes.
 function escapeUnescapedPipes(value) {
   let result = ''
   let backslashRunLength = 0
@@ -13,7 +12,7 @@ function escapeUnescapedPipes(value) {
     }
 
     if (char === '|') {
-      // Even number of backslashes (including 0) means the pipe is not escaped
+      // An even run of backslashes leaves the pipe unescaped
       if (backslashRunLength % 2 === 0) {
         result += '\\|'
       } else {
@@ -29,58 +28,52 @@ function escapeUnescapedPipes(value) {
   return result
 }
 
-// Helper function to safely get text content and clean it
 function cleanCellContent(content) {
-  if (!content) return '   ' // Default empty cell content
-  
-  // Clean and normalize content. Newlines here only come from block elements
-  // (paragraphs, lists, ...) — BR elements are handled by the tableCellBr rule.
+  if (!content) return '   '
+
+  // Newlines here only come from block elements (paragraphs, lists, ...) —
+  // BR elements are handled by the tableCellBr rule.
   let cleaned = content
     .trim()
-    .replace(/\r\n?/g, '\n') // Normalize carriage returns to newlines
-    .replace(/[ \t]+/g, ' ') // Collapse spaces/tabs
-    .replace(/ ?\n ?/g, '<br>') // Convert newlines to <br> so cells stay on one line
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ ?\n ?/g, '<br>')
 
   cleaned = escapeUnescapedPipes(cleaned)
-  
-  // If content is still empty or only whitespace, provide default
+
   if (!cleaned || cleaned.match(/^\s*$/)) {
     return '   '
   }
-  
-  // Ensure minimum width for table readability
+
+  // Pad to 3 characters for readability
   if (cleaned.length < 3) {
     cleaned += ' '.repeat(3 - cleaned.length)
   }
-  
+
   return cleaned
 }
 
-// Enhanced cell replacement with colspan support
 function cell(content, node, index) {
   if (index === null && node && node.parentNode) {
     index = Array.prototype.indexOf.call(node.parentNode.childNodes, node)
   }
   if (index === null) index = 0
-  
+
   let prefix = ' '
   if (index === 0) prefix = '| '
-  
+
   const cellContent = cleanCellContent(content)
-  
-  // Handle colspan by adding extra empty cells
+
   const colspan = colspanOf(node)
   let result = prefix + cellContent + ' |'
-  
-  // Add empty cells for colspan
+
   for (let i = 1; i < colspan; i++) {
     result += '   |'
   }
-  
+
   return result
 }
 
-// Colspan of a TD/TH element, clamped to at least 1
 function colspanOf(cell) {
   const colspan = parseInt(cell.getAttribute('colspan') || '1', 10)
   return isNaN(colspan) ? 1 : Math.max(1, colspan)
@@ -91,10 +84,9 @@ function normalizeRows(content) {
   return content.replace(/\n\s*\n/g, '\n')
 }
 
-// Add the GFM separator after the first of the converted rows. Size it from the
-// Markdown rather than the DOM, since custom rules can remove cells. Pipes in
-// cell content are always escaped, so the remaining pipes delimit columns. The
-// outer ones are optional, since a custom rule can omit the final delimiter.
+// Size the separator from the Markdown rather than the DOM, since custom rules
+// can remove cells. Pipes in cell content are always escaped, so the remaining
+// pipes delimit columns.
 function withSeparator(rows) {
   if (!rows) return ''
   const [header, ...rest] = rows.split('\n')
@@ -112,9 +104,9 @@ function withSeparator(rows) {
 // but is not a single-cell table (two spanned cells).
 function getTableStats(table) {
   const stats = {
-    cellElements: 0, // raw TD/TH element count (colspan ignored)
-    spannedCells: 0, // colspan-adjusted cell count
-    rowsWithCells: 0 // rows containing at least one TD/TH
+    cellElements: 0,
+    spannedCells: 0,
+    rowsWithCells: 0
   }
 
   if (!table || !table.rows) return stats
@@ -148,13 +140,10 @@ function getTableStats(table) {
   return stats
 }
 
-// Check if table is a single-cell table (1 row, 1 cell)
 function isSingleCellTable(stats) {
   return stats.rowsWithCells === 1 && stats.spannedCells === 1
 }
 
-// Check if table should be skipped (too simple or malformed):
-// no cells at all, or a single cell with no meaningful content
 function shouldSkipTable({ stats, hasContent }) {
   return stats.cellElements === 0 || (stats.cellElements === 1 && !hasContent)
 }
@@ -188,7 +177,6 @@ export default function tables(turndownService) {
     return table && isSingleCellTable(getTableData(table).stats)
   }
 
-  // Whether any enclosing cell, at any nesting depth, is rendered as a GFM cell
   function isInsideRenderedCell(node) {
     let cell = node.closest('td, th')
     while (cell) {
@@ -198,9 +186,9 @@ export default function tables(turndownService) {
     return false
   }
 
-  // Line breaks inside cells: emit <br> directly from the BR node (overriding
-  // Turndown's built-in br rule) so the output is independent of the configured
-  // `br` option and can't collide with literal text resembling a break marker.
+  // Emit <br> directly from the BR node (overriding Turndown's built-in br
+  // rule) so the output is independent of the configured `br` option and can't
+  // collide with literal text resembling a break marker.
   rules.tableCellBr = {
     filter: function (node) {
       return node.nodeName === 'BR' && isInsideRenderedCell(node)
