@@ -44,6 +44,7 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "dev": "vitest",
+    "typecheck": "tsc --noEmit --strict --module nodenext src/index.d.ts",
     "lint": "oxlint src test",
     "lint:fix": "oxlint src test --fix"
   },
@@ -52,7 +53,7 @@
     "@vitest/coverage-v8": "5.1.0",
     "oxlint": "1.100.0",
     "turndown": "7.2.5",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "vite": "^8.3.7",
     "vitest": "5.1.0"
   },
