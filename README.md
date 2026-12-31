@@ -2,7 +2,7 @@
 
 A [Turndown](https://github.com/mixmark-io/turndown) plugin for converting HTML to GitHub Flavored Markdown (GFM).
 
-The plugin supports tables, strikethrough, task lists, and highlighted code blocks. This fork focuses on preserving table content and reducing conversion time for large tables.
+The plugin supports tables, strikethrough, task lists, and highlighted code blocks.
 
 > [!NOTE]
 > This project is maintained with AI assistance.
