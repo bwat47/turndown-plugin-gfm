@@ -164,6 +164,8 @@ function getTableStats(table) {
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]
     if (!row || !row.childNodes) continue
+    // Some DOM implementations (e.g. domino) include nested tables' rows here
+    if (row.closest('table') !== table) continue
 
     let spannedInRow = 0
 
@@ -259,14 +261,22 @@ export default function tables(turndownService) {
     return table && isSingleCellTable(getTableData(table).stats)
   }
 
+  // Whether any enclosing cell, at any nesting depth, is rendered as a GFM cell
+  function isInsideRenderedCell(node) {
+    let cell = node.closest('td, th')
+    while (cell) {
+      if (!isUnwrapped(cell)) return true
+      cell = cell.parentNode.closest('td, th')
+    }
+    return false
+  }
+
   // Line breaks inside cells: emit <br> directly from the BR node (overriding
   // Turndown's built-in br rule) so the output is independent of the configured
   // `br` option and can't collide with literal text resembling a break marker.
   rules.tableCellBr = {
     filter: function (node) {
-      if (node.nodeName !== 'BR') return false
-      const cell = node.closest('td, th')
-      return cell && !isUnwrapped(cell)
+      return node.nodeName === 'BR' && isInsideRenderedCell(node)
     },
     replacement: function () {
       return '<br>'

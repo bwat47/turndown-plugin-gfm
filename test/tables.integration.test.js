@@ -58,6 +58,30 @@ describe('Tables rendered as GFM', () => {
     expect(body.querySelector('img').getAttribute('src')).toBe('chart.png')
   })
 
+  it.each([
+    ['without a caption', ''],
+    ['with a caption', '<caption>Results</caption>']
+  ])('unwraps a layout table around a data table %s', (_, caption) => {
+    const markdown = new TurndownService().use(gfm).turndown(`
+      <table><tr><td>
+        <table>
+          ${caption}
+          <tr><th>H1</th><th>H2</th></tr>
+          <tr><td>a</td><td>b</td></tr>
+        </table>
+      </td></tr></table>
+    `)
+    const body = renderMarkdown(markdown)
+    const tables = body.querySelectorAll('table')
+
+    expect(tables).toHaveLength(1)
+    expect(tables[0].rows).toHaveLength(2)
+    expect(cellTexts(tables[0].rows[0])).toEqual(['H1', 'H2'])
+    expect(cellTexts(tables[0].rows[1])).toEqual(['a', 'b'])
+    expect(Array.from(body.querySelectorAll('p'), p => p.textContent))
+      .toEqual(caption ? ['Results'] : [])
+  })
+
   it('renders the header and all body rows in order', () => {
     const table = renderTable(`
       <table>

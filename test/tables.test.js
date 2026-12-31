@@ -156,6 +156,15 @@ describe('Tables Plugin', () => {
         .toContain('A<br>B')
     })
 
+    it.each(['  ', '\\', '!'])('uses <br> in an unwrapped table nested in a rendered cell (br: "%s")', br => {
+      const service = new TurndownService({ br }).use(tables)
+      const inner = '<table><tr><td>A<br>B</td></tr></table>'
+
+      expect(service.turndown(`<table><tr><td>${inner}</td><td>C</td></tr></table>`))
+        .toBe('| A<br>B | C   |\n| --- | --- |')
+      expect(service.turndown(`<table><tr><td>${inner}</td></tr></table>`)).toBe(`A${br}\nB`)
+    })
+
     it('preserves an image-only cell between paragraphs', () => {
       const html = '<p>Before</p><table><tr><td><img src="a.png" alt="A"></td></tr></table><p>After</p>'
       expect(turndownService.turndown(html)).toBe('Before\n\n![A](a.png)\n\nAfter')
