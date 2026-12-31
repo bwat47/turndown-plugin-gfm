@@ -1,118 +1,164 @@
-# turndown-plugin-gfm
+# @bwat47/turndown-plugin-gfm
 
-> Enhanced Turndown plugin for GitHub Flavored Markdown with improved table conversion and performance
+A [Turndown](https://github.com/mixmark-io/turndown) plugin for converting HTML to GitHub Flavored Markdown (GFM).
 
-## Fork information
+The plugin supports tables, strikethrough, task lists, and highlighted code blocks. This fork focuses on preserving table content and reducing conversion time for large tables.
 
-This is a fork of [@truto/turndown-plugin-gfm](https://github.com/trutohq/turndown-plugin-gfm) with the following changes:
+> [!NOTE]
+> This project is maintained with AI assistance.
 
-- Convert multi-line content in table cells to `<br>` instead of flattening.
-- Preserve captions above tables, including links and inline formatting.
-- Unwrap single-cell tables while preserving the cell's Markdown content.
-- Fixes for table conversion edge cases.
-- Performance improvements.
-
-## 📦 Installation
-
-The plugin uses ES modules and requires Node.js 18 or newer when running under Node.js.
+## Installation
 
 ```bash
-npm install @bwat47/turndown-plugin-gfm
+npm install turndown @bwat47/turndown-plugin-gfm
 ```
 
-## 🎯 Usage
+The plugin uses ES modules and requires Turndown `^7.2.5`. When running under Node.js, use version 18 or newer.
 
-### Basic Usage
+## Usage
+
+Register `gfm` to enable all four plugins.
 
 ```javascript
-import TurndownService from "turndown";
-import { gfm } from "@bwat47/turndown-plugin-gfm";
+import TurndownService from 'turndown'
+import { gfm } from '@bwat47/turndown-plugin-gfm'
 
-const turndownService = new TurndownService();
-turndownService.use(gfm);
+const service = new TurndownService()
+service.use(gfm)
 
-const markdown = turndownService.turndown(
-  "<table><tr><th>Name</th></tr><tr><td>John</td></tr></table>",
-);
-console.log(markdown);
+const html = '<table><tr><th>Name</th></tr><tr><td>John</td></tr></table>'
+console.log(service.turndown(html))
 // | Name |
 // | --- |
 // | John |
 ```
 
-### TypeScript Usage
+### Individual plugins
 
-```typescript
-import TurndownService from "turndown";
-import { gfm, TurndownPlugin } from "@bwat47/turndown-plugin-gfm";
-
-const turndownService = new TurndownService();
-turndownService.use(gfm);
-
-// Type-safe plugin usage
-const customPlugin: TurndownPlugin = (turndownService) => {
-  // Your custom plugin logic
-};
-
-turndownService.use([gfm, customPlugin]);
-```
-
-### Individual Plugins
+You can also register just the plugins you need.
 
 ```javascript
-import TurndownService from "turndown";
-import {
-  tables,
-  strikethrough,
-  taskListItems,
-  highlightedCodeBlock,
-} from "@bwat47/turndown-plugin-gfm";
+import TurndownService from 'turndown'
+import { tables, strikethrough } from '@bwat47/turndown-plugin-gfm'
 
-const turndownService = new TurndownService();
-
-// Use only specific plugins
-turndownService.use([tables, strikethrough]);
-
-// Or use them individually
-turndownService.use(tables);
-turndownService.use(taskListItems);
+const service = new TurndownService()
+service.use([tables, strikethrough])
 ```
 
-### Available Plugins
+| Export | Behavior |
+| --- | --- |
+| `tables` | Converts HTML tables to GFM tables |
+| `strikethrough` | Converts `<del>`, `<s>`, and `<strike>` to `~~text~~` |
+| `taskListItems` | Converts checkboxes directly inside list items to `[x]` or `[ ]` |
+| `highlightedCodeBlock` | Converts highlighted code blocks to fenced code blocks |
 
-- **`tables`**: Convert HTML tables to GitHub-flavored markdown tables
-- **`strikethrough`**: Convert `<del>`, `<s>`, `<strike>` to `~~text~~`
-- **`taskListItems`**: Convert checkbox inputs to `[x]` and `[ ]`
-- **`highlightedCodeBlock`**: Convert highlighted code blocks to fenced code blocks
-- **`gfm`**: All plugins combined
+### TypeScript
 
-## 🧪 Development
+The package includes TypeScript declarations and exports the plugin function type.
+
+```typescript
+import type { TurndownPlugin } from '@bwat47/turndown-plugin-gfm'
+```
+
+## About this fork
+
+This project is a fork of [@truto/turndown-plugin-gfm](https://github.com/trutohq/turndown-plugin-gfm), which is based on the original [turndown-plugin-gfm](https://github.com/mixmark-io/turndown-plugin-gfm).
+
+In addition to the caption, line break, and single-cell behavior shown below, this fork changes how the plugin handles table separators and escaping.
+
+- Preserves existing Markdown escapes and escapes literal pipes in cell content.
+- Checks the entire separator row so a list item beginning with a dash doesn't get mistaken for a separator.
+- Sizes the separator from the header, even when a body row has a wider `colspan`.
+
+## Table conversion
+
+### Multiline cells and captions
+
+Captions appear above the table as a separate paragraph. Links and inline formatting are preserved. Line breaks inside cells become `<br>` so each table row stays on one line.
+
+```html
+<table>
+  <caption>Contact information</caption>
+  <tr><th>Name</th><th>Address</th></tr>
+  <tr><td>Alice</td><td>123 Main Street<br>New York</td></tr>
+</table>
+```
+
+```markdown
+Contact information
+
+| Name | Address |
+| --- | --- |
+| Alice | 123 Main Street<br>New York |
+```
+
+### Single-cell tables
+
+HTML emails and web pages sometimes use a single cell for layout. If the table has just one cell spanning one column, the plugin unwraps it and lets Turndown convert its contents normally.
+
+```html
+<table>
+  <tr>
+    <td><strong>Report:</strong> <a href="report.pdf">Download</a></td>
+  </tr>
+</table>
+```
+
+```markdown
+**Report:** [Download](report.pdf)
+```
+
+### Tables without headers
+
+When a table has no explicit header, the first row becomes the Markdown header. Literal pipes in cell content are escaped so they stay inside their cells.
+
+```html
+<table>
+  <tr><td>Name</td><td>Value</td></tr>
+  <tr><td>Example</td><td>A | B</td></tr>
+</table>
+```
+
+```markdown
+| Name | Value |
+| --- | --- |
+| Example | A \| B |
+```
+
+### Limitations
+
+The plugin converts tables to Markdown without falling back to raw HTML for complex tables (so complex tables may lose some fidelity). It intentionally omits column alignment and other presentational styles.
+
+- `colspan` is approximated by inserting empty cells. `rowspan` is unsupported.
+- GFM renderers ignore cells beyond the width of the header row.
+- Nested tables and block elements such as lists may lose structure inside cells.
+
+## Performance
+
+Some DOM implementations rebuild the row collection each time code accesses `table.rows`. Reading it on every iteration can make conversion time grow quadratically with the number of rows. The plugin reads the collection before iterating and shares the resulting table statistics across conversion rules.
+
+## Development
 
 ### Requirements
 
-Use Node.js 22.14+ on the 22.x line or a newer LTS release. Run `npm ci` to install dependencies.
+Use Node.js 22.14 or later on the 22.x line, or a newer LTS release. Run `npm ci` to install dependencies.
 
 ### Scripts
 
-```bash
-# Run tests
-npm test
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run Vitest in watch mode |
+| `npm run test:run` | Run the test suite once |
+| `npm run test:coverage` | Run tests with coverage |
+| `npm run typecheck` | Check TypeScript declarations |
+| `npm run lint` | Lint source and test files |
+| `npm run lint:fix` | Apply automatic lint fixes |
+| `npm run build` | Build the library into `lib/` |
 
-# Run tests once
-npm run test:run
+### Testing
 
-# Check TypeScript declarations
-npm run typecheck
+The Vitest suite includes unit tests and HTML fixtures for conversion edge cases and large-table performance. Integration tests render the generated Markdown with micromark's GFM extension and check the resulting HTML for table structure, cell positions, and inline formatting.
 
-# Run tests with coverage
-npm run test:coverage
+## License
 
-# Build the library
-npm run build
-
-# Lint code
-npm run lint
-
-# Fix linting issues
-npm run lint:fix
-```
+[MIT](LICENSE)
