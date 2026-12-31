@@ -9,15 +9,11 @@
   "exports": {
     ".": {
       "types": "./lib/index.d.ts",
-      "import": "./lib/index.js",
-      "require": "./lib/index.js",
       "default": "./lib/index.js"
     }
   },
   "files": [
-    "lib",
-    "README.md",
-    "LICENSE"
+    "lib"
   ],
   "keywords": [
     "turndown",
@@ -43,13 +39,11 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "dev": "vitest",
     "typecheck": "tsc --noEmit --strict --module nodenext src/index.d.ts",
     "lint": "oxlint src test",
     "lint:fix": "oxlint src test --fix"
   },
   "devDependencies": {
-    "@types/turndown": "5.0.6",
     "@vitest/coverage-v8": "5.1.0",
     "oxlint": "1.100.0",
     "turndown": "7.2.5",
