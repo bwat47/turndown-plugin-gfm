@@ -27,12 +27,12 @@ export default defineConfig({
             // Read the TypeScript declaration file
             const dtsPath = resolve(fileURLToPath(new URL('.', import.meta.url)), 'src/index.d.ts')
             const dtsContent = readFileSync(dtsPath, 'utf-8')
-            
+
             this.emitFile({
               type: 'asset',
               fileName: 'index.d.ts',
               source: dtsContent
-            });
+            })
           }
         }
       ]
@@ -41,7 +41,7 @@ export default defineConfig({
     sourcemap: true,
     minify: false // Keep readable for debugging
   },
-  
+
   // Test configuration
   test: {
     globals: true,
@@ -54,4 +54,4 @@ export default defineConfig({
       exclude: ['src/index.js'] // Exclude the main export file from coverage
     }
   }
-}) 
+})

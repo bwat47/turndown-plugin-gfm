@@ -34,13 +34,13 @@ describe('GFM Plugin', () => {
       // Should contain table
       expect(result).toMatch(/\|.*Name.*\|.*Age.*\|/)
       expect(result).toMatch(/\|.*---.*\|.*---.*\|/)
-      
+
       // Should contain strikethrough
       expect(result).toMatch(/~~Deleted text~~/)
-      
+
       // Should contain code content (highlighting plugin works)
       expect(result).toContain("console.log('hello')")
-      
+
       // Should contain task list items
       expect(result).toMatch(/\[x\]\s+Completed task/)
       expect(result).toMatch(/\[\s\]\s+Pending task/)
@@ -62,10 +62,10 @@ describe('GFM Plugin', () => {
   describe('Individual plugin usage', () => {
     it('should allow using individual plugins', () => {
       turndownService.use(tables)
-      
+
       const html = '<table><tr><th>A</th></tr><tr><td>1</td></tr></table>'
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\|.*A.*\|/)
       expect(result).toMatch(/\|.*---.*\|/)
       expect(result).toMatch(/\|.*1.*\|/)
@@ -73,14 +73,14 @@ describe('GFM Plugin', () => {
 
     it('should allow combining specific plugins', () => {
       turndownService.use([tables, strikethrough])
-      
+
       const html = `
         <table><tr><th>Status</th></tr><tr><td><del>Done</del></td></tr></table>
       `
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\|.*Status.*\|/)
       expect(result).toMatch(/~~Done~~/)
     })
   })
-}) 
+})

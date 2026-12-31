@@ -20,7 +20,7 @@ describe('Other GFM Plugins', () => {
     it('should convert <del> tags to strikethrough', () => {
       const html = '<p>This is <del>deleted</del> text.</p>'
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('~~deleted~~')
       expect(result).toMatch(/This is ~~deleted~~ text\./)
     })
@@ -28,28 +28,28 @@ describe('Other GFM Plugins', () => {
     it('should convert <s> tags to strikethrough', () => {
       const html = '<p>This is <s>struck through</s> text.</p>'
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('~~struck through~~')
     })
 
     it('should convert <strike> tags to strikethrough', () => {
       const html = '<p>This is <strike>struck</strike> text.</p>'
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('~~struck~~')
     })
 
     it('should handle nested content in strikethrough', () => {
       const html = '<del><strong>Bold</strong> and <em>italic</em></del>'
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/~~\*\*Bold\*\* and _italic_~~/)
     })
 
     it('should handle empty strikethrough tags', () => {
       const html = '<p>Text with <del></del> empty strikethrough.</p>'
       const result = turndownService.turndown(html)
-      
+
       // Empty del tags are removed completely, which is correct behavior
       expect(result.trim()).toBe('Text with empty strikethrough.')
     })
@@ -66,9 +66,9 @@ describe('Other GFM Plugins', () => {
           <pre>console.log('Hello, world!');</pre>
         </div>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/```javascript[\s\S]*console\.log\('Hello, world!'\);[\s\S]*```/)
     })
 
@@ -78,9 +78,9 @@ describe('Other GFM Plugins', () => {
           <pre>print("Hello, world!")</pre>
         </div>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/```python[\s\S]*print\("Hello, world!"\)[\s\S]*```/)
     })
 
@@ -90,9 +90,9 @@ describe('Other GFM Plugins', () => {
           <pre>puts "Hello, world!"</pre>
         </div>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/```ruby[\s\S]*puts "Hello, world!"[\s\S]*```/)
     })
 
@@ -102,9 +102,9 @@ describe('Other GFM Plugins', () => {
           <pre>echo "Hello, world!"</pre>
         </div>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/```shell[\s\S]*echo "Hello, world!"[\s\S]*```/)
     })
 
@@ -114,9 +114,9 @@ describe('Other GFM Plugins', () => {
           <pre>some code here</pre>
         </div>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       // Should not be converted by this plugin if no language is detected
       expect(result).not.toMatch(/```[\s\S]*some code here[\s\S]*```/)
     })
@@ -130,16 +130,16 @@ describe('Other GFM Plugins', () => {
 }</pre>
         </div>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('function example() {\n  const x = 1;\n  return x + 2;\n}')
     })
 
     it('should not convert divs without pre children', () => {
       const html = '<div class="highlight-javascript">Not a code block</div>'
       const result = turndownService.turndown(html)
-      
+
       expect(result).not.toMatch(/```/)
       expect(result).toContain('Not a code block')
     })
@@ -156,9 +156,9 @@ describe('Other GFM Plugins', () => {
           <li><input type="checkbox" checked> Completed task</li>
         </ul>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\[x\]\s+Completed task/)
     })
 
@@ -168,9 +168,9 @@ describe('Other GFM Plugins', () => {
           <li><input type="checkbox"> Pending task</li>
         </ul>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\[\s\]\s+Pending task/)
     })
 
@@ -182,9 +182,9 @@ describe('Other GFM Plugins', () => {
           <li><input type="checkbox" checked> Also done</li>
         </ul>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\[x\]\s+Done/)
       expect(result).toMatch(/\[\s\]\s+Todo/)
       expect(result).toMatch(/\[x\]\s+Also done/)
@@ -197,9 +197,9 @@ describe('Other GFM Plugins', () => {
           <li><input type="checkbox" checked> In a list</li>
         </ul>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\[x\]\s+In a list/)
       expect(result).not.toMatch(/Not in a list.*\[x\]/)
     })
@@ -211,9 +211,9 @@ describe('Other GFM Plugins', () => {
           <li><input type="checkbox"> Task with <a href="http://example.com">link</a></li>
         </ul>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\[x\]\s+\*\*Important\*\* task with _formatting_/)
       expect(result).toMatch(/\[\s\]\s+Task with \[link\]\(http:\/\/example\.com\)/)
     })
@@ -229,12 +229,12 @@ describe('Other GFM Plugins', () => {
           </li>
         </ul>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\[x\]\s+Parent task/)
       expect(result).toMatch(/\[\s\]\s+Subtask 1/)
       expect(result).toMatch(/\[x\]\s+Subtask 2/)
     })
   })
-}) 
+})

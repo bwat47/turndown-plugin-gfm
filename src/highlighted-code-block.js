@@ -1,6 +1,6 @@
 const highlightRegExp = /highlight-(?:(?:text|source)-)?([a-z0-9]+)/
 
-export default function highlightedCodeBlock (turndownService) {
+export default function highlightedCodeBlock(turndownService) {
   turndownService.addRule('highlightedCodeBlock', {
     filter: function (node) {
       const firstChild = node.firstChild
@@ -16,9 +16,14 @@ export default function highlightedCodeBlock (turndownService) {
       const language = (className.match(highlightRegExp) || [null, ''])[1]
 
       return (
-        '\n\n' + options.fence + language + '\n' +
+        '\n\n' +
+        options.fence +
+        language +
+        '\n' +
         node.firstChild.textContent +
-        '\n' + options.fence + '\n\n'
+        '\n' +
+        options.fence +
+        '\n\n'
       )
     }
   })

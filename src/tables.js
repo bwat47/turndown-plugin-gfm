@@ -152,8 +152,10 @@ function shouldSkipTable({ stats, hasContent }) {
 // images or other non-text elements count. Line breaks alone do not, whether
 // emitted as <br> or, in unwrapped cells, as the configured `br` option.
 function hasCellContent(content, node, br) {
-  return node.textContent.trim() !== '' ||
+  return (
+    node.textContent.trim() !== '' ||
     content.replaceAll('<br>', '').replaceAll(br, '').trim() !== ''
+  )
 }
 
 export default function tables(turndownService) {
@@ -249,8 +251,10 @@ export default function tables(turndownService) {
   // Keep non-cell scripts and styles from becoming part of the header.
   rules.tableMetadata = {
     filter: function (node) {
-      return ['SCRIPT', 'STYLE'].includes(node.nodeName) &&
+      return (
+        ['SCRIPT', 'STYLE'].includes(node.nodeName) &&
         ['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR'].includes(node.parentNode.nodeName)
+      )
     },
     replacement: function () {
       return ''
@@ -277,7 +281,9 @@ export default function tables(turndownService) {
 
   rules.tableColgroup = {
     filter: ['colgroup', 'col'],
-    replacement: function() { return '' }
+    replacement: function () {
+      return ''
+    }
   }
 
   for (const key of Object.keys(rules)) {

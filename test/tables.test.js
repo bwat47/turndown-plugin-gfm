@@ -32,20 +32,23 @@ describe('Tables Plugin', () => {
     })
 
     it('preserves an image caption and indentation in an unwrapped code block', () => {
-      const html = '<table><caption><img src="logo.svg"></caption><tr><td><pre><code>code</code></pre></td></tr></table>'
+      const html =
+        '<table><caption><img src="logo.svg"></caption><tr><td><pre><code>code</code></pre></td></tr></table>'
       const service = new TurndownService({ codeBlockStyle: 'indented' }).use(tables)
       expect(service.turndown(html)).toBe('![](logo.svg)\n\n    code')
     })
 
     it.each(['', '<tr><td></td></tr>', '<tr><td colspan="2"></td></tr>'])(
-      'keeps the caption when the table body is empty (%s)', rows => {
+      'keeps the caption when the table body is empty (%s)',
+      (rows) => {
         const html = `<table><caption>Results pending</caption>${rows}</table>`
         expect(turndownService.turndown(html)).toBe('Results pending')
       }
     )
 
     it('keeps every caption in order when a table has several', () => {
-      const html = '<table><caption>One</caption><caption> </caption><caption><em>Two</em></caption><tr><td>A</td><td>B</td></tr></table>'
+      const html =
+        '<table><caption>One</caption><caption> </caption><caption><em>Two</em></caption><tr><td>A</td><td>B</td></tr></table>'
       expect(turndownService.turndown(html)).toBe('One\n\n_Two_\n\n| A   | B   |\n| --- | --- |')
     })
 
@@ -68,9 +71,9 @@ describe('Tables Plugin', () => {
           <tr><td>Jane</td><td>25</td></tr>
         </table>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\|\s*Name\s*\|\s*Age\s*\|/)
       expect(result).toMatch(/\|\s*---\s*\|\s*---\s*\|/)
       expect(result).toMatch(/\|\s*John\s*\|\s*30\s*\|/)
@@ -84,9 +87,9 @@ describe('Tables Plugin', () => {
           <tr><td>Row 2 Col 1</td><td>Row 2 Col 2</td></tr>
         </table>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\|\s*Row 1 Col 1\s*\|\s*Row 1 Col 2\s*\|/)
       expect(result).toMatch(/\|\s*---\s*\|\s*---\s*\|/)
       expect(result).toMatch(/\|\s*Row 2 Col 1\s*\|\s*Row 2 Col 2\s*\|/)
@@ -95,33 +98,28 @@ describe('Tables Plugin', () => {
     it('should ignore literal pipes when sizing a headerless table separator', () => {
       const html = '<table><tr><td>A|B</td><td>C</td></tr><tr><td>D</td><td>E</td></tr></table>'
 
-      expect(turndownService.turndown(html)).toBe(
-        '| A\\|B | C   |\n| --- | --- |\n| D   | E   |'
-      )
+      expect(turndownService.turndown(html)).toBe('| A\\|B | C   |\n| --- | --- |\n| D   | E   |')
     })
 
     it('should count colspan in the first nonempty row of a headerless table', () => {
       const html = '<table><tr></tr><tr><td colspan="2">A||B</td><td>C</td></tr></table>'
 
-      expect(turndownService.turndown(html)).toBe(
-        '| A\\|\\|B |   | C   |\n| --- | --- | --- |'
-      )
+      expect(turndownService.turndown(html)).toBe('| A\\|\\|B |   | C   |\n| --- | --- | --- |')
     })
 
     it('should size a headerless separator from the first row in document order', () => {
       // Guards against sizing from `table.rows[0]`: `table.rows` lists tfoot rows
       // last, but the tfoot row is emitted first here.
-      const html = '<table><tfoot><tr><td>F</td></tr></tfoot><tbody><tr><td>A</td><td>B</td></tr></tbody></table>'
+      const html =
+        '<table><tfoot><tr><td>F</td></tr></tfoot><tbody><tr><td>A</td><td>B</td></tr></tbody></table>'
 
-      expect(turndownService.turndown(html)).toBe(
-        '| F   |\n| --- |\n| A   | B   |'
-      )
+      expect(turndownService.turndown(html)).toBe('| F   |\n| --- |\n| A   | B   |')
     })
 
     it('should convert tables to markdown format only', () => {
       const html = '<table><tr><th>A</th></tr><tr><td>1</td></tr></table>'
       const result = turndownService.turndown(html)
-      
+
       expect(result).not.toContain('<table')
       expect(result).not.toContain('</table>')
       expect(result).toMatch(/\|.*\|/)
@@ -132,21 +130,22 @@ describe('Tables Plugin', () => {
     it('should handle empty tables gracefully', () => {
       const html = '<table></table>'
       const result = turndownService.turndown(html)
-      
+
       expect(result.trim()).toBe('')
     })
 
     it('should handle single cell tables', () => {
       const html = '<table><tr><td>Single Cell</td></tr></table>'
       const result = turndownService.turndown(html)
-      
+
       // Single cell tables should return text content, not a markdown table
       expect(result.trim()).toBe('Single Cell')
       expect(result).not.toMatch(/\|/)
     })
 
-    it.each(['td', 'th'])('unwraps a single %s using normal Markdown conversion', tag => {
-      const content = '<p><strong>Bold</strong> | <a href="report.pdf">Report</a></p><p># Details</p>'
+    it.each(['td', 'th'])('unwraps a single %s using normal Markdown conversion', (tag) => {
+      const content =
+        '<p><strong>Bold</strong> | <a href="report.pdf">Report</a></p><p># Details</p>'
       const html = `<table><tr><${tag}>${content}</${tag}></tr></table>`
 
       expect(turndownService.turndown(html)).toBe(turndownService.turndown(content))
@@ -157,21 +156,27 @@ describe('Tables Plugin', () => {
       const html = '<table><tr><td>A<br>B</td></tr></table>'
 
       expect(service.turndown(html)).toBe('A!\nB')
-      expect(service.turndown('<table><tr><td>A<br>B</td><td>C</td></tr></table>'))
-        .toContain('A<br>B')
+      expect(service.turndown('<table><tr><td>A<br>B</td><td>C</td></tr></table>')).toContain(
+        'A<br>B'
+      )
     })
 
-    it.each(['  ', '\\', '!'])('uses <br> in an unwrapped table nested in a rendered cell (br: "%s")', br => {
-      const service = new TurndownService({ br }).use(tables)
-      const inner = '<table><tr><td>A<br>B</td></tr></table>'
+    it.each(['  ', '\\', '!'])(
+      'uses <br> in an unwrapped table nested in a rendered cell (br: "%s")',
+      (br) => {
+        const service = new TurndownService({ br }).use(tables)
+        const inner = '<table><tr><td>A<br>B</td></tr></table>'
 
-      expect(service.turndown(`<table><tr><td>${inner}</td><td>C</td></tr></table>`))
-        .toBe('| A<br>B | C   |\n| --- | --- |')
-      expect(service.turndown(`<table><tr><td>${inner}</td></tr></table>`)).toBe(`A${br}\nB`)
-    })
+        expect(service.turndown(`<table><tr><td>${inner}</td><td>C</td></tr></table>`)).toBe(
+          '| A<br>B | C   |\n| --- | --- |'
+        )
+        expect(service.turndown(`<table><tr><td>${inner}</td></tr></table>`)).toBe(`A${br}\nB`)
+      }
+    )
 
     it('preserves an image-only cell between paragraphs', () => {
-      const html = '<p>Before</p><table><tr><td><img src="a.png" alt="A"></td></tr></table><p>After</p>'
+      const html =
+        '<p>Before</p><table><tr><td><img src="a.png" alt="A"></td></tr></table><p>After</p>'
       expect(turndownService.turndown(html)).toBe('Before\n\n![A](a.png)\n\nAfter')
     })
 
@@ -186,19 +191,25 @@ describe('Tables Plugin', () => {
       expect(service.turndown(html)).toContain('<iframe src="a.html"></iframe>')
     })
 
-    it.each(['<br>', '&nbsp;', '<p><br></p>'])('skips a colspan cell containing only %s', content => {
-      const html = `<table><tr><td colspan="2">${content}</td></tr></table>`
-      expect(turndownService.turndown(html)).toBe('')
-    })
-
-    it.each(['  ', '\\', '!'])('skips an unwrapped cell without visible content (br: "%s")', br => {
-      const service = new TurndownService({ br }).use(tables)
-
-      for (const content of ['', '<br>', '<br><br>', '&nbsp;', '<p><br></p>']) {
-        const html = `<p>Before</p><table><tr><td>${content}</td></tr></table><p>After</p>`
-        expect(service.turndown(html)).toBe('Before\n\nAfter')
+    it.each(['<br>', '&nbsp;', '<p><br></p>'])(
+      'skips a colspan cell containing only %s',
+      (content) => {
+        const html = `<table><tr><td colspan="2">${content}</td></tr></table>`
+        expect(turndownService.turndown(html)).toBe('')
       }
-    })
+    )
+
+    it.each(['  ', '\\', '!'])(
+      'skips an unwrapped cell without visible content (br: "%s")',
+      (br) => {
+        const service = new TurndownService({ br }).use(tables)
+
+        for (const content of ['', '<br>', '<br><br>', '&nbsp;', '<p><br></p>']) {
+          const html = `<p>Before</p><table><tr><td>${content}</td></tr></table><p>After</p>`
+          expect(service.turndown(html)).toBe('Before\n\nAfter')
+        }
+      }
+    )
 
     it('should skip a table whose only cell is empty, even with colspan', () => {
       // getTableStats counts this as one cell element with no content, so the
@@ -223,7 +234,7 @@ describe('Tables Plugin', () => {
     it('should escape pipe characters in content', () => {
       const html = '<table><tr><th>Column</th></tr><tr><td>A | B | C</td></tr></table>'
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/A \\\| B \\\| C/)
     })
 
@@ -235,9 +246,9 @@ describe('Tables Plugin', () => {
           <tr><td>Europe</td><td>-</td></tr>
         </table>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\|\s*\\-\s*\|/)
       expect(result).not.toMatch(/\\\\\\\\-/)
     })
@@ -249,9 +260,9 @@ describe('Tables Plugin', () => {
           <tr><td>John<br>Doe</td></tr>
         </table>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\|\s*John<br>Doe\s*\|/)
     })
 
@@ -278,7 +289,8 @@ describe('Tables Plugin', () => {
     it('should not delete literal text that matches the br marker', () => {
       // Literal "<br>" text (escaped in HTML) must survive cell cleaning even
       // when the configured br marker produces the same character sequence
-      const html = '<table><tr><th>H</th></tr><tr><td><p>&lt;br&gt;</p><p>next</p></td></tr></table>'
+      const html =
+        '<table><tr><th>H</th></tr><tr><td><p>&lt;br&gt;</p><p>next</p></td></tr></table>'
 
       const service = new TurndownService({ br: '<br>' })
       service.use(tables)
@@ -299,9 +311,9 @@ describe('Tables Plugin', () => {
           <tr><td></td><td>123</td></tr>
         </table>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\|\s*Item 1\s*\|\s*\|\s*/)
       expect(result).toMatch(/\|\s*\|\s*123\s*\|/)
     })
@@ -313,9 +325,9 @@ describe('Tables Plugin', () => {
           <tr><td>John</td><td>Email</td><td>Phone</td></tr>
         </table>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\|\s*Contact\s*\|\s{3}\|/)
     })
 
@@ -328,9 +340,9 @@ describe('Tables Plugin', () => {
           </tr>
         </table>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\|\s*Cell 1\s*\|\s*Cell 2\s*\|/)
     })
 
@@ -341,9 +353,9 @@ describe('Tables Plugin', () => {
           <tr><td><strong>Bold</strong> and <em>italic</em></td></tr>
         </table>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toMatch(/\|\s*\*\*Bold\*\* and _italic_\s*\|/)
     })
 
@@ -360,11 +372,11 @@ describe('Tables Plugin', () => {
           </tr>
         </table>
       `
-      
+
       const result = turndownService.turndown(html)
-      
+
       // Should have 10 columns
-      const headerRow = result.split('\n').find(line => line.includes('C1'))
+      const headerRow = result.split('\n').find((line) => line.includes('C1'))
       expect((headerRow.match(/\|/g) || []).length).toBe(11) // 11 pipes for 10 columns
     })
   })
@@ -373,9 +385,9 @@ describe('Tables Plugin', () => {
     it('should handle empty tables from HTML file', () => {
       const htmlPath = join(process.cwd(), 'test', 'empty-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const result = turndownService.turndown(html)
-      
+
       // Should handle empty tables gracefully - they get skipped
       expect(result).not.toContain('<table')
       // The result should contain the heading but no tables
@@ -385,9 +397,9 @@ describe('Tables Plugin', () => {
     it('should handle single cell tables from HTML file', () => {
       const htmlPath = join(process.cwd(), 'test', 'single-cell-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('Single Cell Table Test')
       // Single cell tables should return text content, not a markdown table
       expect(result).toContain('Single Cell')
@@ -399,9 +411,9 @@ describe('Tables Plugin', () => {
     it('should handle tables without headers from HTML file', () => {
       const htmlPath = join(process.cwd(), 'test', 'no-headers-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('Table Without Headers Test')
       expect(result).toMatch(/\|\s*Row 1 Col 1\s*\|\s*Row 1 Col 2\s*\|\s*Row 1 Col 3\s*\|/)
       expect(result).toMatch(/\|\s*---\s*\|\s*---\s*\|\s*---\s*\|/)
@@ -411,9 +423,9 @@ describe('Tables Plugin', () => {
     it('should handle colspan and rowspan from HTML file', () => {
       const htmlPath = join(process.cwd(), 'test', 'colspan-rowspan-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('Colspan and Rowspan Table Test')
       expect(result).toMatch(/\|\s*Contact Info\s*\|\s{3}\|/) // Colspan creates extra cells
       expect(result).not.toContain('<table')
@@ -425,7 +437,7 @@ describe('Tables Plugin', () => {
 
       const result = turndownService.turndown(html)
       const lines = result.split('\n')
-      const headerIndex = lines.findIndex(line => /^\|\s*Gear\s*\|/.test(line))
+      const headerIndex = lines.findIndex((line) => /^\|\s*Gear\s*\|/.test(line))
 
       expect(lines[headerIndex]).toMatch(/^\|\s*Gear\s*\|\s*Type\s*\|\s*Effect\s*\|$/)
       // GFM requires the delimiter row to match the header's cell count exactly
@@ -437,9 +449,9 @@ describe('Tables Plugin', () => {
     it('should handle nested content from HTML file', () => {
       const htmlPath = join(process.cwd(), 'test', 'nested-content-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('Table with Nested Content Test')
       expect(result).toMatch(/\*\*Lists\*\*/) // Bold text
       expect(result).toContain('* Item 1') // List items converted (with space)
@@ -449,9 +461,9 @@ describe('Tables Plugin', () => {
     it('should handle line breaks from HTML file', () => {
       const htmlPath = join(process.cwd(), 'test', 'line-breaks-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('Table with Line Breaks Test')
       expect(result).toMatch(/\|\s*John<br>Doe\s*\|/) // Line breaks converted to <br>
       expect(result).toMatch(/\|\s*Jane Smith\s*\|/) // Soft-wrapped source text stays a space
@@ -476,9 +488,9 @@ describe('Tables Plugin', () => {
     it('should handle special characters from HTML file', () => {
       const htmlPath = join(process.cwd(), 'test', 'special-characters-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('Table with Special Characters Test')
       expect(result).toMatch(/A \\\| B \\\| C/) // Pipes escaped
       expect(result).toContain('C:\\\\Users') // Backslashes escaped
@@ -488,9 +500,9 @@ describe('Tables Plugin', () => {
     it('should handle malformed HTML from HTML file', () => {
       const htmlPath = join(process.cwd(), 'test', 'malformed-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('Malformed Table Test')
       expect(result).toMatch(/\|\s*Cell 1\s*\|\s*Cell 2\s*\|/) // Handles missing closing tags
       expect(result).toMatch(/\|\s*Cell 3\s*\|\s*Cell 4\s*\|/)
@@ -500,9 +512,9 @@ describe('Tables Plugin', () => {
     it('should handle empty cells from HTML file', () => {
       const htmlPath = join(process.cwd(), 'test', 'empty-cells-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('Table with Empty Cells Test')
       expect(result).toMatch(/\|\s*Item 1\s*\|\s*\|\s*Empty value\s*\|/) // Empty cells handled
       expect(result).toMatch(/\|\s*\|\s*123\s*\|\s*Empty name\s*\|/)
@@ -512,12 +524,12 @@ describe('Tables Plugin', () => {
     it('should handle wide tables from HTML file', () => {
       const htmlPath = join(process.cwd(), 'test', 'wide-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('Very Wide Table Test')
       // Should have 15 columns
-      const headerRow = result.split('\n').find(line => line.includes('Col1'))
+      const headerRow = result.split('\n').find((line) => line.includes('Col1'))
       expect((headerRow.match(/\|/g) || []).length).toBe(16) // 16 pipes for 15 columns
       expect(result).not.toContain('<table')
     })
@@ -525,9 +537,9 @@ describe('Tables Plugin', () => {
     it('should handle minimal tables from HTML file', () => {
       const htmlPath = join(process.cwd(), 'test', 'minimal-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const result = turndownService.turndown(html)
-      
+
       expect(result).toContain('Minimal Valid Table Test')
       expect(result).toMatch(/\|\s*Name\s*\|\s*Age\s*\|/)
       expect(result).toMatch(/\|\s*John\s*\|\s*30\s*\|/)
@@ -542,14 +554,14 @@ describe('Tables Plugin', () => {
       // Test with the original long table
       const htmlPath = join(process.cwd(), 'test', 'long-table.html')
       const html = readFileSync(htmlPath, 'utf8')
-      
+
       const startTime = Date.now()
       const result = turndownService.turndown(html)
       const duration = Date.now() - startTime
-      
+
       // Should be much faster than the original >13 seconds
       expect(duration).toBeLessThan(5000) // 5 seconds max
-      
+
       // Should produce markdown table
       expect(result).toMatch(/\|.*\|/)
       expect(result).toMatch(/\|\s*---/)
@@ -559,32 +571,35 @@ describe('Tables Plugin', () => {
     it('should maintain consistent performance across multiple conversions', () => {
       const html = `
         <table>
-          ${Array.from({ length: 100 }, (_, i) => `
+          ${Array.from(
+            { length: 100 },
+            (_, i) => `
             <tr>
               <td>Row ${i + 1} Col 1</td>
               <td>Row ${i + 1} Col 2</td>
               <td>Row ${i + 1} Col 3</td>
             </tr>
-          `).join('')}
+          `
+          ).join('')}
         </table>
       `
-      
+
       const times = []
       for (let i = 0; i < 5; i++) {
         const start = Date.now()
         turndownService.turndown(html)
         times.push(Date.now() - start)
       }
-      
+
       // All conversions should be fast
-      times.forEach(time => {
+      times.forEach((time) => {
         expect(time).toBeLessThan(1000) // 1 second max
       })
-      
+
       // Performance should be consistent (no memory leaks or degradation)
       const avgTime = times.reduce((a, b) => a + b) / times.length
       const maxDeviation = Math.max(...times) - Math.min(...times)
       expect(maxDeviation).toBeLessThan(avgTime * 2) // No more than 2x deviation
     })
   })
-}) 
+})

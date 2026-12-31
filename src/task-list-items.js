@@ -1,4 +1,4 @@
-export default function taskListItems (turndownService) {
+export default function taskListItems(turndownService) {
   turndownService.addRule('taskListItems', {
     filter: function (node) {
       return node.type === 'checkbox' && node.parentNode.nodeName === 'LI'

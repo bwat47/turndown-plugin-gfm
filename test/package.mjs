@@ -2,7 +2,11 @@
 import assert from 'node:assert/strict'
 import TurndownService from 'turndown'
 import plugin, {
-  gfm, highlightedCodeBlock, strikethrough, tables, taskListItems
+  gfm,
+  highlightedCodeBlock,
+  strikethrough,
+  tables,
+  taskListItems
 } from '@bwat47/turndown-plugin-gfm'
 
 assert.equal(plugin, gfm)
