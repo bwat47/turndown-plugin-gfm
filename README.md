@@ -7,6 +7,8 @@
 This is a fork of [@truto/turndown-plugin-gfm](https://github.com/trutohq/turndown-plugin-gfm) with the following changes:
 
 - Convert multi-line content in table cells to `<br>` instead of flattening.
+- Preserve captions above tables, including links and inline formatting.
+- Unwrap single-cell tables while preserving the cell's Markdown content.
 - Fixes for table conversion edge cases.
 - Performance improvements.
 

@@ -22,6 +22,26 @@ function cellTexts(row) {
 }
 
 describe('Tables rendered as GFM', () => {
+  it('renders the formatted caption as a paragraph before the table', () => {
+    const markdown = new TurndownService().use(gfm).turndown(`
+      <table>
+        <caption><strong>Revenue</strong> (<a href="report.pdf">source</a>)</caption>
+        <tr><th>Quarter</th><th>Revenue</th></tr>
+        <tr><td>Q1</td><td>$10,000</td></tr>
+      </table>
+    `)
+    const body = renderMarkdown(markdown)
+    const caption = body.querySelector('p')
+
+    expect(body.children).toHaveLength(2)
+    expect(caption.querySelector('strong').textContent).toBe('Revenue')
+    expect(caption.querySelector('a').getAttribute('href')).toBe('report.pdf')
+    const table = body.querySelector('p + table')
+    expect(table.rows).toHaveLength(2)
+    expect(cellTexts(table.rows[0])).toEqual(['Quarter', 'Revenue'])
+    expect(cellTexts(table.rows[1])).toEqual(['Q1', '$10,000'])
+  })
+
   it('unwraps a layout table into formatted paragraphs', () => {
     const markdown = new TurndownService().use(gfm).turndown(`
       <table><tr><td>

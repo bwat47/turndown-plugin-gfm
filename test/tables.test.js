@@ -15,6 +15,45 @@ describe('Tables Plugin', () => {
     turndownService.use(tables)
   })
 
+  describe('Table captions', () => {
+    it('keeps caption text separate from headerless rows and escapes Markdown', () => {
+      const html = '<table><caption># A | B</caption><tr><td>One</td><td>Two</td></tr></table>'
+      expect(turndownService.turndown(html)).toBe('\\# A | B\n\n| One | Two |\n| --- | --- |')
+    })
+
+    it('preserves a formatted caption once above an unwrapped cell', () => {
+      const html = `
+        <table>
+          <caption>Report for <strong>2025</strong></caption>
+          <tr><td><p>First</p><p>Second</p></td></tr>
+        </table>
+      `
+      expect(turndownService.turndown(html)).toBe('Report for **2025**\n\nFirst\n\nSecond')
+    })
+
+    it('preserves an image caption and indentation in an unwrapped code block', () => {
+      const html = '<table><caption><img src="logo.svg"></caption><tr><td><pre><code>code</code></pre></td></tr></table>'
+      const service = new TurndownService({ codeBlockStyle: 'indented' }).use(tables)
+      expect(service.turndown(html)).toBe('![](logo.svg)\n\n    code')
+    })
+
+    it.each(['', '<tr><td></td></tr>', '<tr><td colspan="2"></td></tr>'])(
+      'keeps the caption when the table body is empty (%s)', rows => {
+        const html = `<table><caption>Results pending</caption>${rows}</table>`
+        expect(turndownService.turndown(html)).toBe('Results pending')
+      }
+    )
+
+    it('isolates captions between tables and ignores whitespace-only captions', () => {
+      const html = `
+        <table><caption>First</caption><tr><td>A</td></tr></table>
+        <table><caption>   </caption><tr><td>B</td></tr></table>
+        <table><caption>Third</caption><tr><td>C</td></tr></table>
+      `
+      expect(turndownService.turndown(html)).toBe('First\n\nA\n\nB\n\nThird\n\nC')
+    })
+  })
+
   describe('Basic table functionality', () => {
     it('should convert simple tables', () => {
       const html = `

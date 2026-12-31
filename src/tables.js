@@ -235,7 +235,7 @@ function formatTable(content) {
     }
   }
 
-  return '\n\n' + result + '\n\n'
+  return result
 }
 
 export default function tables(turndownService) {
@@ -247,7 +247,7 @@ export default function tables(turndownService) {
   function getTableData(table) {
     let data = tableData.get(table)
     if (!data) {
-      data = { stats: getTableStats(table) }
+      data = { stats: getTableStats(table), caption: '' }
       tableData.set(table, data)
     }
     return data
@@ -309,12 +309,17 @@ export default function tables(turndownService) {
   rules.table = {
     filter: 'table',
     replacement: function (content, node) {
-      const { stats } = getTableData(node)
+      const { stats, caption } = getTableData(node)
+      let body = ''
       if (isSingleCellTable(stats)) {
-        return content.trim() ? '\n\n' + content + '\n\n' : ''
+        // Remove surrounding block breaks but keep indented Markdown intact.
+        body = content.replace(/^\n+|\n+$/g, '')
+      } else if (!shouldSkipTable(stats)) {
+        body = formatTable(content)
       }
 
-      return shouldSkipTable(stats) ? '' : formatTable(content)
+      const result = [caption, body].filter(Boolean).join('\n\n')
+      return result ? '\n\n' + result + '\n\n' : ''
     }
   }
 
@@ -326,10 +331,13 @@ export default function tables(turndownService) {
     }
   }
 
-  // Remove captions and colgroups
+  // Save converted Markdown separately so caption text never enters row parsing.
   rules.tableCaption = {
-    filter: ['caption'],
-    replacement: function() { return '' }
+    filter: 'caption',
+    replacement: function (content, node) {
+      getTableData(node.parentNode).caption = content.trim()
+      return ''
+    }
   }
 
   rules.tableColgroup = {
