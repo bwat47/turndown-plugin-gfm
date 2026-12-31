@@ -1,0 +1,186 @@
+import { readFileSync } from 'node:fs'
+import TurndownService from 'turndown'
+import { describe, expect, it } from 'vitest'
+import { gfm, tables } from '../src/index.js'
+import { renderMarkdown } from './helpers/render-markdown.js'
+
+function renderTable(html, plugin = tables) {
+  const markdown = new TurndownService().use(plugin).turndown(html)
+  // A raw HTML table would bypass GFM table parsing.
+  expect(markdown).not.toMatch(/<table\b/i)
+  const rendered = renderMarkdown(markdown).querySelectorAll('table')
+  expect(rendered, `Expected one rendered GFM table:\n${markdown}`).toHaveLength(1)
+  return rendered[0]
+}
+
+function renderFixture(name) {
+  return renderTable(readFileSync(new URL(name, import.meta.url), 'utf8'))
+}
+
+function cellTexts(row) {
+  return Array.from(row.cells, cell => cell.textContent.trim())
+}
+
+describe('Tables rendered as GFM', () => {
+  it('renders the header and all body rows in order', () => {
+    const table = renderTable(`
+      <table>
+        <tr><th>Name</th><th>Age</th></tr>
+        <tr><td>Alice</td><td>30</td></tr>
+        <tr><td>Bob</td><td>25</td></tr>
+      </table>
+    `)
+
+    expect(cellTexts(table.querySelector('thead tr'))).toEqual(['Name', 'Age'])
+    expect(Array.from(table.querySelectorAll('tbody tr'), cellTexts)).toEqual([
+      ['Alice', '30'],
+      ['Bob', '25']
+    ])
+  })
+
+  it('keeps a literal pipe in the first row of a headerless table', () => {
+    const table = renderTable(`
+      <table>
+        <tr><td>A|B</td><td>C</td></tr>
+        <tr><td>D</td><td>E</td></tr>
+      </table>
+    `)
+
+    expect(cellTexts(table.querySelector('thead tr'))).toEqual(['A|B', 'C'])
+    expect(cellTexts(table.querySelector('tbody tr'))).toEqual(['D', 'E'])
+  })
+
+  it('preserves consecutive pipes and the following cell', () => {
+    const table = renderTable(`
+      <table>
+        <tr><th>Expression</th><th>Result</th></tr>
+        <tr><td>A || B</td><td>True</td></tr>
+      </table>
+    `)
+
+    expect(cellTexts(table.querySelector('tbody tr'))).toEqual(['A || B', 'True'])
+  })
+
+  it('keeps pipes inside inline code', () => {
+    const table = renderTable(`
+      <table>
+        <tr><th>Command</th><th>Description</th></tr>
+        <tr><td><code>ls | sort</code></td><td>Sorted files</td></tr>
+      </table>
+    `)
+
+    const row = table.querySelector('tbody tr')
+    expect(row.cells[0].querySelector('code').textContent).toBe('ls | sort')
+    expect(cellTexts(row)).toEqual(['ls | sort', 'Sorted files'])
+  })
+
+  it('preserves links, images and inline formatting in the same cell', () => {
+    const table = renderTable(`
+      <table>
+        <tr><th>Type</th><th>Content</th></tr>
+        <tr><td>Example</td><td>
+          <strong>Bold</strong> <em>Italic</em>
+          <a href="https://example.com">Link</a>
+          <img src="image.png" alt="Example">
+        </td></tr>
+      </table>
+    `)
+
+    const cell = table.querySelector('tbody tr').cells[1]
+    expect(cell.querySelector('strong').textContent).toBe('Bold')
+    expect(cell.querySelector('em').textContent).toBe('Italic')
+    const link = cell.querySelector('a')
+    expect(link.textContent).toBe('Link')
+    expect(link.getAttribute('href')).toBe('https://example.com')
+    const image = cell.querySelector('img')
+    expect(image.getAttribute('src')).toBe('image.png')
+    expect(image.getAttribute('alt')).toBe('Example')
+  })
+
+  it('keeps later cells aligned after a colspan', () => {
+    const table = renderTable(`
+      <table>
+        <tr><th colspan="2">Contact</th><th>Status</th></tr>
+        <tr><td colspan="2">Alice</td><td>Active</td></tr>
+      </table>
+    `)
+
+    expect(cellTexts(table.querySelector('thead tr'))).toEqual(['Contact', '', 'Status'])
+    expect(cellTexts(table.querySelector('tbody tr'))).toEqual(['Alice', '', 'Active'])
+  })
+
+  it('preserves empty cells without shifting neighboring values', () => {
+    const table = renderFixture('empty-cells-table.html')
+    const rows = table.querySelectorAll('tbody tr')
+
+    expect(cellTexts(rows[0])).toEqual(['Item 1', '', 'Empty value'])
+    expect(cellTexts(rows[1])).toEqual(['Item 2', '', 'Whitespace only'])
+    expect(cellTexts(rows[2])).toEqual(['', '123', 'Empty name'])
+    expect(cellTexts(rows[3])).toEqual(['Item 3', '456', ''])
+  })
+
+  it('preserves multiline addresses and consecutive line breaks within cells', () => {
+    const table = renderFixture('line-breaks-table.html')
+    const rows = table.querySelectorAll('tbody tr')
+
+    expect(rows).toHaveLength(2)
+    expect(rows[0].cells[1].innerHTML).toBe('123 Main St<br>Apt 4B<br>New York, NY<br>10001')
+    expect(rows[1].cells[2].innerHTML).toBe('Short desc<br><br>With empty line')
+  })
+
+  it('keeps both list items in the learning outcomes cell', () => {
+    const table = renderFixture('list-in-cell-table.html')
+    const rows = table.querySelectorAll('tbody tr')
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0].cells[0].textContent).toBe('Learning outcomes:')
+    expect(rows[0].cells[1].textContent).toMatch(/Item one.*Item two/)
+    expect(rows[0].cells[1].querySelectorAll('br')).toHaveLength(1)
+  })
+
+  it('preserves the final column before and after an oversized spacer row', () => {
+    const table = renderFixture('wide-body-colspan-table.html')
+    expect(cellTexts(table.querySelector('thead tr'))).toEqual(['Gear', 'Type', 'Effect'])
+
+    const rows = Array.from(table.querySelectorAll('tbody tr'), cellTexts)
+    const gear = rows.filter(row => row[0].includes('Grandmaster'))
+    expect(gear.map(row => row[1])).toEqual(['Armor', 'Armor', 'Steel Sword'])
+    for (const row of gear) {
+      expect(row[2]).toContain('Three pieces:')
+      expect(row[2]).toContain('Six pieces:')
+    }
+    expect(gear[2][0]).toContain('Grandmaster Ursine Steel Sword')
+  })
+
+  it('keeps paragraphs before and after the table separate from it', () => {
+    const table = renderTable(`
+      <p>Before</p>
+      <table>
+        <tr><th>Name</th><th>Age</th></tr>
+        <tr><td>Alice</td><td>30</td></tr>
+      </table>
+      <p>After</p>
+    `)
+
+    expect(Array.from(table.parentNode.children, node => node.nodeName)).toEqual(['P', 'TABLE', 'P'])
+    expect(table.previousElementSibling.textContent).toBe('Before')
+    expect(table.nextElementSibling.textContent).toBe('After')
+    expect(Array.from(table.rows, cellTexts)).toEqual([
+      ['Name', 'Age'],
+      ['Alice', '30']
+    ])
+  })
+
+  it('renders strikethrough inside a cell with the full GFM plugin', () => {
+    const table = renderTable(`
+      <table>
+        <tr><th>Item</th><th>Price</th></tr>
+        <tr><td>Book</td><td><del>$20</del> $15</td></tr>
+      </table>
+    `, gfm)
+
+    const row = table.querySelector('tbody tr')
+    expect(cellTexts(row)).toEqual(['Book', '$20 $15'])
+    expect(row.cells[1].querySelector('del').textContent).toBe('$20')
+  })
+})

@@ -45,7 +45,10 @@
     "lint:fix": "oxlint src test --fix"
   },
   "devDependencies": {
+    "@mixmark-io/domino": "^2.2.0",
     "@vitest/coverage-v8": "5.1.2",
+    "micromark": "^4.0.3",
+    "micromark-extension-gfm": "^3.0.0",
     "oxlint": "1.100.0",
     "turndown": "7.2.5",
     "typescript": "7.1.2",
