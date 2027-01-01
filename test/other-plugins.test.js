@@ -1,6 +1,7 @@
 import TurndownService from 'turndown'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { highlightedCodeBlock, strikethrough, taskListItems } from '../src/index.js'
+import { renderMarkdown } from './helpers/render-markdown.js'
 
 describe('Other GFM Plugins', () => {
   let turndownService
@@ -190,6 +191,46 @@ describe('Other GFM Plugins', () => {
       expect(result).toMatch(/\[x\]\s+Also done/)
     })
 
+    it.each(['p', 'div'])('recognizes leading checkboxes inside a single <%s>', (tag) => {
+      const result = turndownService.turndown(`
+        <ul>
+          <li>
+            <!-- item -->
+            <${tag}> <!-- marker --> <input type="checkbox" checked disabled> Done</${tag}>
+          </li>
+          <li><${tag}><input type="checkbox" disabled><strong>Todo</strong></${tag}></li>
+        </ul>
+      `)
+
+      expect(result).toMatch(/\[x\] +Done/)
+      expect(result).toMatch(/\[ \] +\*\*Todo\*\*/)
+    })
+
+    it('round-trips loose GFM tasks with multiple paragraphs and nested items', () => {
+      const source = renderMarkdown('1. [x] Done\n\n   Details\n\n   - [ ] Child\n\n2. [ ] Later')
+      const markdown = turndownService.turndown(source)
+      const body = renderMarkdown(markdown)
+
+      const tasks = body.querySelectorAll('ol > li > p > input[type="checkbox"]')
+      expect(Array.from(tasks, (input) => input.checked)).toEqual([true, false])
+      expect(body.querySelector('ol > li > p + p').textContent).toBe('Details')
+      expect(body.querySelector('ol > li > ul > li > input[type="checkbox"]').checked).toBe(false)
+    })
+
+    it('ignores deeper wrappers and checkboxes after other content in wrapped items', () => {
+      const result = turndownService.turndown(`
+        <ul>
+          <li><div><p><input type="checkbox"> Deep</p></div></li>
+          <li><label><input type="checkbox"> Label</label></li>
+          <li><p>Intro</p><p><input type="checkbox" checked> Later</p></li>
+          <li>Intro<div><input type="checkbox"> Later</div></li>
+          <li><p>Inline <input type="checkbox" checked> control</p></li>
+        </ul>
+      `)
+
+      expect(result).not.toMatch(/\[[ x]\]/)
+    })
+
     it('should only convert checkboxes inside list items', () => {
       const html = `
         <p><input type="checkbox" checked> Not in a list</p>
@@ -201,7 +242,7 @@ describe('Other GFM Plugins', () => {
       const result = turndownService.turndown(html)
 
       expect(result).toMatch(/\[x\]\s+In a list/)
-      expect(result).not.toMatch(/Not in a list.*\[x\]/)
+      expect(result.match(/\[x\]/g)).toHaveLength(1)
     })
 
     it('should handle tasks with complex content', () => {

@@ -49,7 +49,7 @@ service.use([tables, strikethrough])
 | --- | --- |
 | `tables` | Converts HTML tables to GFM tables |
 | `strikethrough` | Converts `<del>`, `<s>`, and `<strike>` to `~~text~~` |
-| `taskListItems` | Converts checkboxes directly inside list items to `[x]` or `[ ]` |
+| `taskListItems` | Converts direct and single-level wrapped task checkboxes to `[x]` or `[ ]` |
 | `highlightedCodeBlock` | Converts highlighted code blocks to fenced code blocks |
 
 ### TypeScript
@@ -69,6 +69,20 @@ In addition to the caption, line break, and single-cell behavior shown below, th
 - Preserves existing Markdown escapes and escapes literal pipes in cell content.
 - Emits exactly one separator, after the first row, so cell content that looks like a separator is preserved.
 - Sizes the separator from the header, even when a body row has a wider `colspan`.
+
+## Task list conversion
+
+The `taskListItems` plugin recognizes checkbox inputs directly inside a list item, including disabled inputs. It also recognizes a checkbox at the start of the item's first `<p>` or `<div>` when that wrapper is the first child of the `<li>`. This covers loose GFM lists and editors that wrap task content in a block.
+
+```html
+<ul>
+  <li><input type="checkbox" checked> Done</li>
+  <li><p><input type="checkbox" disabled> Review changes</p></li>
+  <li><div><input type="checkbox"> Publish</div></li>
+</ul>
+```
+
+The rule converts only the input. Turndown handles paragraph breaks, list markers, and indentation. For deeper or editor-specific wrappers, normalize the HTML before calling `turndown()`.
 
 ## Table conversion
 

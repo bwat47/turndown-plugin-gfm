@@ -31,7 +31,8 @@ export declare const tables: TurndownPlugin
 export declare const strikethrough: TurndownPlugin
 
 /**
- * Task list items plugin - Converts checkbox inputs to [x] and [ ] syntax
+ * Converts checkbox inputs directly inside a list item or at the start of
+ * a leading <p> or <div> child to [x] or [ ] syntax.
  */
 export declare const taskListItems: TurndownPlugin
 
