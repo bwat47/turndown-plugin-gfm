@@ -76,7 +76,8 @@ function cell(content, node, index) {
 
 function colspanOf(cell) {
   const colspan = parseInt(cell.getAttribute('colspan') || '1', 10)
-  return isNaN(colspan) ? 1 : Math.max(1, colspan)
+  // HTML limits each cell to 1000 columns.
+  return isNaN(colspan) ? 1 : Math.min(1000, Math.max(1, colspan))
 }
 
 // Turndown's blank rule turns empty TRs into paragraph breaks, which end a GFM table.

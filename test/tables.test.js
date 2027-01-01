@@ -331,6 +331,13 @@ describe('Tables Plugin', () => {
       expect(result).toMatch(/\|\s*Contact\s*\|\s{3}\|/)
     })
 
+    it.each([1000, 1001])('renders colspan="%i" as 1000 columns', (colspan) => {
+      const html = `<table><tr><td colspan="${colspan}">Cell</td></tr></table>`
+      const expected = '| Cell |' + '   |'.repeat(999) + '\n|' + ' --- |'.repeat(1000)
+
+      expect(turndownService.turndown(html)).toBe(expected)
+    })
+
     it('should handle malformed HTML gracefully', () => {
       const html = `
         <table>
